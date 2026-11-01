@@ -1,6 +1,6 @@
 # ADR-0028: Core and plugins as services
 
-- Status: Accepted
+- Status: Superseded by ADR-0038
 - Date: 2026-10-23
 - Drafted by: agent (Claude Code, claude-opus-5-5); decision and reason by owner
 
@@ -53,17 +53,17 @@ Plugins keep the core clean and adapt it to different use cases.
 - ADR-0017: plugins are no longer rejected; its rule stays: a feature that needs its own store is an external system.
 - ADR-0016: the web UI stays in the core; it shows a plugin's work through task stages and actions (RFC, Section 4.7).
 - The specification gains the definitions of plugin and client application, and a contract per plugin kind: CV extraction, term matching, CV rendering.
-  Updated 2026-10-28 by the owner: CVs are an adapter concern. The specification keeps term matching, on text; CV extraction and CV rendering move to the CV adapter contracts ([cv-adapter.md](../design/cv-adapter.md)).
+  Updated 2026-10-28 by the owner: CVs are an adapter concern. The specification keeps term matching, on text; CV extraction and CV rendering move to the CV adapter contracts ([cv-adapter.md](../../design/cv-adapter.md)).
 - Each plugin has its own image, CI, licence check and release.
 - The web UI says what a missing plugin prevents, and how to start it.
 
 ## References
 
-- [APR-0002: Simple adoption curve](../apr/APR-0002-simple-adoption-curve.md)
-- [APR-0003: Skills curriculum standard, existing standards for the rest](../apr/APR-0003-curriculum-standard-defer-the-rest.md)
-- [ADR-0014: Language](ADR-0014-language.md)
-- [ADR-0016: GUI in the main binary](ADR-0016-gui-in-the-binary.md)
-- [ADR-0017: Where a feature belongs](reversed/ADR-0017-where-a-feature-belongs.md)
-- [ADR-0020: Target platforms](ADR-0020-target-platforms.md)
-- [ADR-0024: Specification as the source of truth](ADR-0024-specification-source-of-truth.md)
+- [APR-0002: Simple adoption curve](../../apr/APR-0002-simple-adoption-curve.md)
+- [APR-0003: Skills curriculum standard, existing standards for the rest](../../apr/APR-0003-curriculum-standard-defer-the-rest.md)
+- [ADR-0014: Language](../ADR-0014-language.md)
+- [ADR-0016: GUI in the main binary](../ADR-0016-gui-in-the-binary.md)
+- [ADR-0017: Where a feature belongs](ADR-0017-where-a-feature-belongs.md)
+- [ADR-0020: Target platforms](../ADR-0020-target-platforms.md)
+- [ADR-0024: Specification as the source of truth](../ADR-0024-specification-source-of-truth.md)
 - JSON Resume themes: <https://jsonresume.org/themes>

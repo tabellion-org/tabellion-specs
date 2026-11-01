@@ -47,6 +47,8 @@ Our target is to compile for Windows, macOS and Linux.
 - The directory name is the project name, `tabellion`.
 - The CI chain must be robust, and may prove costly. Local development compiles for the developer's own system, probably Linux. The full build, for every target, runs only on a full release: a push to main, which sets a new semantic version and publishes a release.
 
+- Updated by ADR-0038: no local language model; the embeddings engine is the only native component considered.
+
 ## References
 
 - [APR-0004: International](../apr/APR-0004-international.md)

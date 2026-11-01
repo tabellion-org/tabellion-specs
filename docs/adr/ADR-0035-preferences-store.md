@@ -54,6 +54,8 @@ Recommendation validated: B with way 1.
 
 Updated 2026-10-31 by the owner: way 1 is replaced. A plugin reads and writes the table of its own kinds directly, structured data only, never documents or files (specification, Section 4.10).
 
+Updated 2026-11-01 by ADR-0038: there are no plugins, so no plugin tables. Preferences have the scope `server` only (specification, Section 3.9); a client keeps its own data.
+
 - One key for both files: easier.
 - Export: a zip contains both files.
 - Consent is in Records, in a table of its own.
@@ -76,7 +78,7 @@ Separation of concerns. An install can hold an identity and a CV adapter (a pers
 - [APR-0005: Hosted service possible](../apr/APR-0005-hosted-service-possible.md)
 - [APR-0006: Accessibility](../apr/APR-0006-accessibility.md)
 - [ADR-0022: Store engine](ADR-0022-store-engine.md)
-- [ADR-0028: Core and plugins as services](ADR-0028-core-and-plugins-as-services.md)
+- [ADR-0028: Core and plugins as services](reversed/ADR-0028-core-and-plugins-as-services.md)
 - [ADR-0029: Go toolchain and store dependencies](ADR-0029-go-toolchain-and-store-dependencies.md)
-- [ADR-0033: Plugin contracts and versions](ADR-0033-plugin-contracts-and-versions.md)
+- [ADR-0033: Plugin contracts and versions](reversed/ADR-0033-plugin-contracts-and-versions.md)
 - XDG Base Directory Specification: <https://specifications.freedesktop.org/basedir-spec/latest/>

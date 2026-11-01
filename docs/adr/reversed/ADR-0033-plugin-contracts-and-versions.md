@@ -1,6 +1,6 @@
 # ADR-0033: Plugin contracts and versions
 
-- Status: Accepted
+- Status: Superseded by ADR-0038
 - Date: 2026-10-29
 - Drafted by: agent (Claude Code, claude-opus-5-5); decision and reason by owner
 
@@ -41,6 +41,6 @@ These options are simple and in line with our principles and previous ADRs.
 ## References
 
 - [ADR-0028: Core and plugins as services](ADR-0028-core-and-plugins-as-services.md)
-- [ADR-0023: HTTP stack](ADR-0023-http-stack.md)
-- [ADR-0024: The specification is the source of truth](ADR-0024-specification-source-of-truth.md)
+- [ADR-0023: HTTP stack](../ADR-0023-http-stack.md)
+- [ADR-0024: The specification is the source of truth](../ADR-0024-specification-source-of-truth.md)
 - RFC 9457, Problem Details for HTTP APIs: <https://www.rfc-editor.org/rfc/rfc9457>

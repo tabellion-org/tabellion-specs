@@ -1,6 +1,6 @@
 # ADR-0032: Who may call a plugin
 
-- Status: Accepted
+- Status: Superseded by ADR-0038
 - Date: 2026-11-01
 - Drafted by: agent (Claude Code, claude-opus-5-5); decision and reason by owner
 
@@ -52,7 +52,7 @@ A plugin offers limited security in itself: it is as strong as the person's iden
 
 ## References
 
-- [ADR-0016: GUI in the binary](ADR-0016-gui-in-the-binary.md)
+- [ADR-0016: GUI in the binary](../ADR-0016-gui-in-the-binary.md)
 - [ADR-0028: Core and plugins as services](ADR-0028-core-and-plugins-as-services.md)
-- [APR-0002: Simple adoption curve](../apr/APR-0002-simple-adoption-curve.md)
+- [APR-0002: Simple adoption curve](../../apr/APR-0002-simple-adoption-curve.md)
 - WHATWG, Fetch Standard, CORS protocol: <https://fetch.spec.whatwg.org/#http-cors-protocol>

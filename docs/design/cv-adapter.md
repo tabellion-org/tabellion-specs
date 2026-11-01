@@ -32,4 +32,4 @@ Turns a CV document into a file to read or print.
 ## References
 
 - JSON Resume schema: <https://jsonresume.org/schema>
-- [ADR-0028: Core and plugins as services](../adr/ADR-0028-core-and-plugins-as-services.md)
+- [ADR-0028: Core and plugins as services](../adr/reversed/ADR-0028-core-and-plugins-as-services.md)

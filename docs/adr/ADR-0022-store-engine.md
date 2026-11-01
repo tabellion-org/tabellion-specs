@@ -49,6 +49,8 @@ A: `ncruces/go-sqlite3`, to start. In the long run, PostgreSQL for more compute-
 - To check before relying on them: encryption with a key from the service and from the person; vector search; start time, binary size and memory on the MVP data.
   Checked 2026-10-28 ([AgDR-0005](../agdr/AgDR-0005-sqlite-engine-checks.md)): all pass with v0.35.6, which requires Go 1.26; toolchain and versions in ADR-0029.
 
+- Updated by ADR-0038: the Store port speaks in facts, views, preferences and consents; there are no tasks.
+
 ## References
 
 - [APR-0002: Simple adoption curve](../apr/APR-0002-simple-adoption-curve.md)

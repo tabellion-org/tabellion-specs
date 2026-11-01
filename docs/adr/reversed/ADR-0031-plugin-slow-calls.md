@@ -1,6 +1,6 @@
 # ADR-0031: Plugin slow calls
 
-- Status: Accepted
+- Status: Superseded by ADR-0038
 - Date: 2026-10-29
 - Drafted by: agent (Claude Code, claude-opus-5-5); decision and reason by owner
 

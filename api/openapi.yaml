@@ -91,10 +91,12 @@ paths:
       - {$ref: "#/components/parameters/personId"}
     get:
       tags: [facts]
-      summary: List occupations held, optionally by status
+      summary: List occupations held, optionally by status and recording time
       operationId: listOccupations
       parameters:
         - {$ref: "#/components/parameters/status"}
+        - {$ref: "#/components/parameters/recordedFrom"}
+        - {$ref: "#/components/parameters/recordedTo"}
       responses:
         "200":
           description: Occupations held
@@ -178,10 +180,12 @@ paths:
       - {$ref: "#/components/parameters/personId"}
     get:
       tags: [facts]
-      summary: List practices, optionally by status
+      summary: List practices, optionally by status and recording time
       operationId: listPractices
       parameters:
         - {$ref: "#/components/parameters/status"}
+        - {$ref: "#/components/parameters/recordedFrom"}
+        - {$ref: "#/components/parameters/recordedTo"}
       responses:
         "200":
           description: Practices
@@ -619,6 +623,16 @@ components:
       name: status
       in: query
       schema: {$ref: "#/components/schemas/Status"}
+    recordedFrom:
+      name: recordedFrom
+      in: query
+      description: Facts recorded at or after this time, such as those of one import
+      schema: {type: string, format: date-time}
+    recordedTo:
+      name: recordedTo
+      in: query
+      description: Facts recorded before this time
+      schema: {type: string, format: date-time}
     q:
       name: q
       in: query
