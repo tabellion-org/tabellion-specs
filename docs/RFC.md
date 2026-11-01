@@ -8,7 +8,7 @@ Category: Beta specification, not an RFC
 
 ## Abstract
 
-This document specifies a data model and rules for recording the skills a person has practised over time: the occupations held, the practices of a skill on a concept at an occupation over a period, and the views through which the person exposes part of this record to others. Skills are identified by the European Skills, Competences, Qualifications and Occupations classification (ESCO); concepts and contexts by Wikidata items. The document defines what a server keeping a record, a client using it, and a plugin adding features or adapters to a server must do to interoperate.
+This document specifies a data model and rules for recording the skills a person has practised over time: the occupations held, the practices of a skill on a concept at an occupation over a period, and the views through which the person exposes part of this record to others. Skills are identified by the European Skills, Competences, Qualifications and Occupations classification (ESCO); concepts and contexts by Wikidata items. The document defines what a server keeping a record and a client using it must do to interoperate.
 
 ## Status of This Memo
 
@@ -29,13 +29,12 @@ Copyright (c) 2026 Alban Crommer and the Tabellion authors. This document is lic
 4. [Rules](#4-rules)
 5. [Vocabulary](#5-vocabulary)
 6. [HTTP Binding](#6-http-binding)
-7. [Plugin Contracts](#7-plugin-contracts)
-8. [Conformance](#8-conformance)
-9. [Internationalization Considerations](#9-internationalization-considerations)
-10. [Security Considerations](#10-security-considerations)
-11. [Privacy Considerations](#11-privacy-considerations)
-12. [IANA Considerations](#12-iana-considerations)
-13. [References](#13-references)
+7. [Conformance](#7-conformance)
+8. [Internationalization Considerations](#8-internationalization-considerations)
+9. [Security Considerations](#9-security-considerations)
+10. [Privacy Considerations](#10-privacy-considerations)
+11. [IANA Considerations](#11-iana-considerations)
+12. [References](#12-references)
 
 Author's Address
 
@@ -87,7 +86,7 @@ Status
 : The review state of a fact: proposed, accepted or rejected.
 
 Completion
-: The share of the fields of a fact, or of a record, that are filled (Section 4.8).
+: The share of the fields of a fact, or of a record, that are filled (Section 4.7).
 
 Evidence
 : Data supporting a fact, such as an excerpt of a CV. Opaque to this specification.
@@ -101,14 +100,11 @@ Reader
 Grant
 : The permission given by the owner to a reader to read one view.
 
-Task
-: Slow work run for the owner by a server or by a plugin, such as importing a CV. Not a fact.
-
 Preference
-: How the owner likes a server, or a kind of plugin, to work for them, such as the languages labels are shown in. Not a fact, and not part of the record.
+: How the owner likes a server to work for them, such as the languages labels are shown in. Not a fact, and not part of the record.
 
 Consent
-: The owner's dated agreement to an act that sends or receives personal data, such as sending the text of a CV to an endpoint. Kept with the record.
+: The owner's dated agreement to an act that sends or receives personal data, such as giving a reader access to a view. Kept with the record.
 
 Server
 : A system that keeps records and enforces the rules of this document.
@@ -118,12 +114,6 @@ Client
 
 Application
 : A client that runs on another host than the server, such as a mobile app.
-
-Plugin
-: A system that extends a person's instance, on a device or a server, and uses its data and API. It adds features, such as screens and kinds of tasks, adapters, which implement a function of the server, or both (Section 4.10).
-
-Endpoint
-: A service on another host that a server or a plugin calls, such as a language model provider.
 
 ## 3. Data Model
 
@@ -154,7 +144,7 @@ How a person presents themself to a reader. A server MUST support several identi
 |---|---|---|
 | id | uuid | required |
 | person | Person id | required |
-| author | string | required; who states the fact: the person, another person, or the task that proposed it |
+| author | string | required; who states the fact: the person or another person |
 | recorded | datetime | required |
 | status | proposed, accepted, rejected | required |
 | evidence | any JSON value [RFC8259] | optional |
@@ -221,26 +211,11 @@ How a person presents themself to a reader. A server MUST support several identi
 
 An access log entry holds a grant id and the datetime of a read.
 
-### 3.9. Task
+### 3.9. Preference
 
 | Field | Type | Requirement |
 |---|---|---|
-| id | uuid | required |
-| person | Person id | required |
-| kind | string, e.g. cv-import | required |
-| state | ongoing, finished, abandoned, interrupted | required |
-| stage | string | required while ongoing; defined by the kind of task |
-| stages | list of stages, each with a name and a progress: done, current, skipped, to do | optional; defined by the kind of task |
-| started | datetime | required |
-| ended | datetime | optional |
-| result | object | optional; per kind |
-| problem | problem details [RFC9457] | optional; when interrupted |
-
-### 3.10. Preference
-
-| Field | Type | Requirement |
-|---|---|---|
-| scope | `server`, or a plugin resource, named `<plugin>_<resource>` (Section 3.12) | required |
+| scope | `server` | required |
 | key | string | required; unique within its scope |
 | value | any JSON value [RFC8259] | required |
 | updated | datetime | required |
@@ -251,29 +226,16 @@ Preferences of scope `server` defined by this document:
 |---|---|
 | languages | list of language tags [BCP47], in the owner's order |
 
-### 3.11. Consent
+### 3.10. Consent
 
 | Field | Type | Requirement |
 |---|---|---|
 | id | uuid | required |
 | person | Person id | required |
-| kind | remote-endpoint, hosted-terms, grant, proposal | required |
-| subject | string | optional; what the consent is for: an endpoint URL, a URL of terms, a Grant id, an author. Absent: agreement by default to the whole kind |
+| kind | hosted-terms, grant, proposal | required |
+| subject | string | optional; what the consent is for: a URL of terms, a Grant id, an author. Absent: agreement by default to the whole kind |
 | given | datetime | required |
 | withdrawn | datetime | optional |
-
-### 3.12. Plugin resource
-
-A type of structured data that a plugin declares (Section 7.1), such as a saved CV. Its instances are preferences in the scope `<plugin>_<resource>`, such as `cv_saved-cv`.
-
-| Field | Type | Requirement |
-|---|---|---|
-| plugin | name of the plugin | required |
-| name | string | required; unique within the plugin |
-| version | string | required |
-| schema | JSON Schema [JSON-SCHEMA] | required; the structure of an instance |
-
-A name, of a plugin or of a resource, holds lower case letters, digits and `-` only. The character `_` is forbidden: it separates the plugin from the resource in a scope.
 
 ## 4. Rules
 
@@ -281,7 +243,7 @@ A name, of a plugin or of a resource, holds lower case letters, digits and `-` o
 
 - A record grows by adding facts. A change over time, such as a new level or a new period of practice, MUST be recorded as a new practice: the history of a person's practices is their progress.
 - A correction of a wrong fact MUST be made by changing that fact. The fact keeps its id.
-- A fact created by anyone other than the owner, including a task, MUST be created with status proposed.
+- A fact created by anyone other than the owner MUST be created with status proposed.
 - A server MUST let the owner create facts with status accepted.
 - A server MUST let the owner change any field of any fact in their record, its status included, whatever its current status and author.
 - A server MUST refuse a practice with status accepted and no `from` date.
@@ -294,7 +256,7 @@ A name, of a plugin or of a resource, holds lower case letters, digits and `-` o
 
 - A person MUST be identified by a version 4 UUID that never changes. Facts carry only this identifier of the person.
 - Skills and occupations MUST be ESCO URIs. Concepts and contexts MUST be Wikidata item URIs.
-- Status, kind and state are exchanged as the names given in Section 3. How a server stores them is not specified.
+- Status and kind are exchanged as the names given in Section 3. How a server stores them is not specified.
 
 ### 4.3. Levels
 
@@ -340,64 +302,32 @@ A skill named in a source without a period, such as in the summary of a CV, SHOU
 - A server MUST record each read under a grant in the access log.
 - A server MUST let the owner revoke a grant at any time. A revoked grant gives no further access.
 
-### 4.7. Tasks
-
-- A task is ongoing until it ends: finished, abandoned by the owner, or interrupted by a failure.
-- While ongoing, a task is at a stage. The stages of a task, and the transitions between them, are defined by its kind, not by this document.
-- Finished and abandoned are final. An interrupted task MAY be resumed, if its kind allows it.
-- A server MUST keep a task, with its result, until the owner deletes it. What a result holds, such as terms an import did not match, stays available after the task ends.
-- A client MUST NOT assume the stages of a kind it does not know. It shows the stages and the actions the task carries.
-- A fact proposed by a task has the task as its author.
-- A server MUST let the owner reject, in one operation, every fact still proposed by a task.
-- A server MUST let the owner leave out a term an import did not match. Leaving a term out removes it from the result and records no fact.
-- A plugin manages the tasks of the kinds it declares: it sets their stage, state and result. The server stores them and checks every change (Section 4.9).
-- A server SHOULD NOT keep the source document of an import once the task has ended. The evidence of each fact keeps the excerpt it comes from.
-
-### 4.8. Completion
+### 4.7. Completion
 
 - The completion of a practice is the share of these fields that are set: `from`, `level`.
 - The completion of an occupation held is 1 if its `occupation` is set, 0 otherwise.
 - The completion of a record is the average completion of its facts that are not rejected.
 - Completion is derived: a server computes it, and does not store it as a fact.
 
-### 4.9. Server authority
+### 4.8. Server authority
 
 - A server MUST check every change it receives against the rules of this document, whatever the client, and MUST refuse a change that breaks them.
 - A client MAY keep data, work offline and apply its own rules on the device. Its changes take effect only when the server accepts them.
 
-### 4.10. Plugins
-
-- A plugin declares itself at initialization (Sections 7.1, 7.2). A server MUST NOT use a plugin for anything it does not declare.
-- A server calls a plugin's adapter for the function it implements, and MUST send it only the data the call needs.
-- A plugin's features use the server through its API, for the owner, as a client. Facts they create are proposed (Section 4.1); a fact created by a task has the task as author (Section 4.7).
-- A server MUST check what a plugin returns or sends as it checks a change from a client (Section 4.9).
-- A plugin MAY store structured data as instances of the resources it declares (Section 3.12), such as the fields of a saved CV. It MUST NOT store documents or files, such as a PDF.
-- A plugin reads and writes only the scopes of its own resources. It MUST NOT keep other data, except a cache that holds no personal data and that it can rebuild, such as vectors of ESCO and Wikidata labels.
-- When a plugin declares a new version of a resource, it MUST migrate the stored instances to that version before it reports ready (Section 7.2).
-- A server MUST route every request to a plugin's endpoints, screens included, through its own address and its own authentication. A client does not call a plugin directly.
-- A server MUST pass the authenticated person with every request it routes to a plugin. A plugin calls the API as that person and has no identity of its own.
-- A plugin MUST NOT call an external endpoint it does not declare.
-- The rules of Sections 3 and 4 MUST NOT depend on a plugin. Without a plugin, a server still lets the owner create, change, review and delete facts, and write views.
-- A server SHOULD NOT offer an action that needs a plugin that is not ready or not healthy (Section 7.2). It MAY tell the owner which plugin is missing.
-
-### 4.11. Preferences
+### 4.9. Preferences
 
 - Preferences are not facts: a server changes them in place and keeps no history.
-- A server keeps the preferences of scope `server`, and those of each resource a plugin declares. A server, not a plugin, creates a scope.
-- Only the owner reads and changes preferences, and a plugin those of its own resources (Section 4.10). A grant gives no access to them.
-- A server MUST let the owner read the instances of a plugin resource, and remove them all in one operation.
+- Only the owner reads and changes preferences. A grant gives no access to them.
 - A server SHOULD limit the size of a value and of a scope. Preferences do not hold documents.
-- When `languages` is set, a server MUST return labels in those languages, in that order, before the languages a client asks for (Section 9).
+- When `languages` is set, a server MUST return labels in those languages, in that order, before the languages a client asks for (Section 8).
 - A client MAY keep its own preferences instead of the server's. Keeping the two in step is the client's choice.
 
-### 4.12. Consents
+### 4.10. Consents
 
 - A server MUST record the owner's consent before:
-  - personal data is sent to an endpoint, by the server or by a plugin (`remote-endpoint`);
   - it keeps a record under the terms of a hosted service (`hosted-terms`);
   - it gives a reader access to a view (`grant`);
-  - it accepts facts proposed by an author other than the owner and the owner's tasks (`proposal`).
-- A plugin MUST NOT send personal data to an endpoint without the owner's consent for that endpoint.
+  - it accepts facts proposed by an author other than the owner (`proposal`).
 - A consent without a subject agrees by default to every act of its kind. It is a consent like the others, kept with the record.
 - Creating a grant records its consent, with the grant as subject. Revoking the grant withdraws it.
 - A server MUST let the owner withdraw a consent at any time. A withdrawn consent allows no further act. A server keeps a withdrawn consent, with its date.
@@ -414,98 +344,46 @@ The HTTP binding is described by an OpenAPI contract [OPENAPI], published by the
 
 The binding chooses, among others: JSON-LD responses with the actions available on each resource, problem details [RFC9457] for refused changes, JSON merge patch [RFC7396] for changes to facts, and entity tags for freshness and concurrent changes [RFC9110].
 
-## 7. Plugin Contracts
-
-A plugin declares what it is and what it offers (Section 7.1), when the server initializes it (Section 7.2). Its endpoints are canonical, implementing a kind defined by this document or by the Tabellion project, such as term matching (Section 7.3), or custom, for its own features.
-
-### 7.1. Declaration
-
-| Field | Type | Requirement |
-|---|---|---|
-| name | string (Section 3.12) | required; unique on a server |
-| version | string | required; the version of the plugin |
-| specification | string | required; the revision of this document it follows, e.g. draft-tabellion-curriculum-00 |
-| endpoints | OpenAPI description [OPENAPI] | required; every endpoint of the plugin. A canonical endpoint names the kind it implements; any other is custom: an API on its resources, or a screen |
-| resources | list of plugin resources (Section 3.12) | optional |
-| menu | list of items, each a label and an endpoint | optional; each endpoint MUST be one of the plugin's |
-| external | list of uri | required, MAY be empty; the external endpoints the plugin calls |
-| probes | readiness and health, each an endpoint | required |
-
-- A server MUST refuse a declaration with a name already used on the server, a name or resource name holding `_`, a revision of this document it does not follow, or a menu item pointing outside the plugin.
-- A plugin that cannot do a call MUST return a problem detail [RFC9457]. The task that made the call is then interrupted (Section 4.7).
-
-### 7.2. Initialization
-
-1. The server sends the plugin an initialization request: the revision of this document it follows and the address of its API.
-2. The plugin answers with its declaration (Section 7.1), or with a problem detail if it cannot run with this server.
-3. The server checks the declaration (Section 7.1), creates the scopes of the declared resources (Section 4.11), and records which external endpoints need the owner's consent (Section 4.12).
-4. The server routes no request to the plugin until its readiness probe answers ready.
-5. The server calls the health probe while the plugin runs. A plugin that is not healthy is not offered (Section 4.10).
-
-A server initializes a plugin again when the plugin's version changes.
-
-### 7.3. Term matching
-
-Proposes facts from a text, such as the text of a document read by another plugin.
-
-| Direction | Field | Type | Requirement |
-|---|---|---|---|
-| Sent | lines | list of strings | required |
-| Sent | language | language tag of the text, e.g. fr | optional |
-| Returned | occupations | occupations held: the fields of Section 3.4, without id, author, status or recording time | required, may be empty |
-| Returned | practices | practices: the fields of Section 3.5, without id, author, status or recording time; the occupation as an index in `occupations` | required, may be empty |
-| Returned | unmatched | terms found without a skill or a concept, each with its excerpt and line | required, may be empty |
-
-- The line numbers of the text are the positions in `lines`, from 1. Evidence refers to them.
-- Each returned occupation and practice carries its evidence: the excerpt it comes from and its line.
-- A plugin SHOULD return only what the text states (Section 4.1).
-
-## 8. Conformance
+## 7. Conformance
 
 A conforming server implements Sections 3 and 4.
 
 A conforming client sends only changes allowed by Section 4, and handles the refusal of any change.
 
-A conforming plugin implements Sections 4.10, 7.1 and 7.2, and the contract of each kind its canonical endpoints implement. A plugin with features also implements, for the tasks it manages, Section 4.7, and for the data it sends to endpoints, Section 4.12.
-
 Test data for conformance, a record and the document it was written from, is published by the Tabellion project [TABELLION-TESTDATA].
 
-## 9. Internationalization Considerations
+## 8. Internationalization Considerations
 
-- Skills, occupations and concepts are identifiers; their labels exist in many languages in ESCO and Wikidata. A server SHOULD return labels in the language the client asks for, after the owner's `languages` when set (Section 4.11).
-- Status, kind and state are names, not text for display; clients translate them.
+- Skills, occupations and concepts are identifiers; their labels exist in many languages in ESCO and Wikidata. A server SHOULD return labels in the language the client asks for, after the owner's `languages` when set (Section 4.9).
+- Status and kind are names, not text for display; clients translate them.
 - Identity labels and occupation labels are free text, in any language.
 
-## 10. Security Considerations
+## 9. Security Considerations
 
 - A grant gives access to one view. A server MUST check the grant on every read, as it can be revoked or expire.
 - Evidence is opaque and can come from any author. A client MUST NOT run or render evidence as active content.
 - A description is text from any author. A client that renders it as Markdown MUST NOT render raw HTML or run scripts from it.
 - A grant's credential is a secret. A server SHOULD NOT keep it in a form a reader could reuse, such as a bearer token in clear.
 - A server reachable from a web browser, including one listening on localhost only, can receive requests from any web page the browser opens. A server SHOULD authenticate every request, also on localhost. A server MUST refuse a change sent with a content type a web page can send without a preflight [FETCH] (`text/plain`, `application/x-www-form-urlencoded`, `multipart/form-data`), a request that carries an `Origin` other than its own, and a request whose `Host` is not one of its names.
-- A plugin is as strong as the identification of the person it acts for (Section 4.10).
-- Calls between hosts, from an application to a server, or from a server or a plugin to an endpoint, MUST use TLS.
-- What a plugin returns or sends is untrusted input, like any change from a client (Section 4.10).
+- Calls between hosts, from an application to a server, MUST use TLS.
 - Facts state what their author claims. This document gives no means to verify a claim; a reader decides whether to trust it.
 
-## 11. Privacy Considerations
+## 10. Privacy Considerations
 
 - A record describes a person's working life: it is personal data.
 - A person is identified by a UUID only. Names and contacts are kept apart, in identities, and given to a reader only through the identity chosen for a grant.
 - The person decides what each reader sees; the deny list of a view always wins.
 - The access log tells the person who read which view, and when.
-- Preferences are personal data. They are read by the owner, and by a plugin only for its own kinds (Section 4.10).
-- Source documents, such as a CV, are not kept beyond their import (Section 4.7).
-- A server MUST NOT send usage data, such as telemetry, to anyone. Personal data leaves the host only to an endpoint the owner consented to (Section 4.12), whether a server or a plugin sends it.
-- A plugin receives personal data, such as the text of a CV. It keeps only structured data, in the preferences of its kinds (Section 4.10). A server SHOULD tell the owner which plugin and which endpoint receive their data before it is sent.
+- Preferences are personal data, read by the owner only.
+- A server MUST NOT send usage data, such as telemetry, to anyone.
 
-## 12. IANA Considerations
+## 11. IANA Considerations
 
 This document has no IANA actions.
 
-## 13. References
+## 12. References
 
-### 13.1. Normative References
+### 12.1. Normative References
 
 - [RFC2119] Bradner, S., "Key words for use in RFCs to Indicate Requirement Levels", BCP 14, RFC 2119, March 1997, <https://www.rfc-editor.org/info/rfc2119>.
 - [RFC3339] Klyne, G. and C. Newman, "Date and Time on the Internet: Timestamps", RFC 3339, July 2002, <https://www.rfc-editor.org/info/rfc3339>.
@@ -517,12 +395,11 @@ This document has no IANA actions.
 - [COMMONMARK] MacFarlane, J., "CommonMark Spec", Version 0.31.2, January 2024, <https://spec.commonmark.org/0.31.2/>.
 - [ESCO] European Commission, "ESCO: European Skills, Competences, Qualifications and Occupations", <https://esco.ec.europa.eu>.
 - [WIKIDATA] Wikimedia Foundation, "Wikidata", <https://www.wikidata.org>.
-- [JSON-SCHEMA] Wright, A., Andrews, H., Hutton, B., and G. Dennis, "JSON Schema: A Media Type for Describing JSON Documents", draft-bhutton-json-schema-01, June 2022, <https://json-schema.org/draft/2020-12/json-schema-core>.
 - [OPENAPI] OpenAPI Initiative, "OpenAPI Specification v3.1.0", February 2021, <https://spec.openapis.org/oas/v3.1.0>.
 - [FETCH] WHATWG, "Fetch Standard", Living Standard, <https://fetch.spec.whatwg.org/>.
 - [JSON-LD11] Sporny, M., Longley, D., Kellogg, G., Lanthaler, M., Champin, P., and N. Lindström, "JSON-LD 1.1", W3C Recommendation, July 2020, <https://www.w3.org/TR/json-ld11/>.
 
-### 13.2. Informative References
+### 12.2. Informative References
 
 - [RFC7396] Hoffman, P. and J. Snell, "JSON Merge Patch", RFC 7396, October 2014, <https://www.rfc-editor.org/info/rfc7396>.
 - [RFC9110] Fielding, R., Ed., Nottingham, M., Ed., and J. Reschke, Ed., "HTTP Semantics", STD 97, RFC 9110, June 2022, <https://www.rfc-editor.org/info/rfc9110>.
