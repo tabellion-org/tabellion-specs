@@ -71,7 +71,7 @@ Claude assesses Anne's recent commits for her (UC1). It answers in her language.
 | Need | Resource | Scenarios |
 |---|---|---|
 | Read and change the core's preferences | `GET`, `PATCH /persons/{personId}/preferences` | S1, S4, S7 |
-| Read and reset a plugin kind's preferences | `GET`, `DELETE /persons/{personId}/preferences/{kind}` | S3 |
+| Read and reset the instances of a plugin resource | `GET`, `DELETE /persons/{personId}/preferences/{scope}` | S3 |
 | Export and import | `GET`, `PUT /persons/{personId}/export` (zip) | S5 |
 | Give and withdraw consent, or agree by default to a kind | `GET`, `POST /persons/{personId}/consents`, `DELETE /consents/{consentId}`; a view grant records its own consent | S6 |
 
