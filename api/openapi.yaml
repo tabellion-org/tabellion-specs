@@ -37,7 +37,6 @@ x-actions-format: |
 
 tags:
   - name: entry
-  - name: import
   - name: facts
   - name: views
   - name: grants
@@ -85,94 +84,6 @@ paths:
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/Person"}
-        "404": {$ref: "#/components/responses/Problem"}
-
-  /imports:
-    post:
-      tags: [import]
-      summary: Import a CV as plain text. Extracted occupations and practices are created with status proposed
-      operationId: createImport
-      requestBody:
-        required: true
-        content:
-          text/plain:
-            schema: {type: string}
-      responses:
-        "202":
-          description: Import accepted; a task runs the extraction. `Location` is the task
-          headers:
-            Location: {$ref: "#/components/headers/Location"}
-          content:
-            application/ld+json:
-              schema: {$ref: "#/components/schemas/Task"}
-        "400": {$ref: "#/components/responses/Problem"}
-        "413": {$ref: "#/components/responses/Problem"}
-
-  /tasks/{taskId}:
-    parameters:
-      - {$ref: "#/components/parameters/taskId"}
-    get:
-      tags: [import]
-      summary: Task state and result
-      operationId: getTask
-      responses:
-        "200":
-          description: The task
-          content:
-            application/ld+json:
-              schema: {$ref: "#/components/schemas/Task"}
-        "404": {$ref: "#/components/responses/Problem"}
-    patch:
-      tags: [import]
-      summary: Move a task to another stage, stop it, or resume it
-      description: Only the changes offered by the task's actions are accepted; the kind of task defines its stages.
-      operationId: changeTask
-      requestBody:
-        required: true
-        content:
-          application/merge-patch+json:
-            schema: {$ref: "#/components/schemas/TaskChange"}
-      responses:
-        "200":
-          description: The task, as changed
-          content:
-            application/ld+json:
-              schema: {$ref: "#/components/schemas/Task"}
-        "404": {$ref: "#/components/responses/Problem"}
-        "409": {$ref: "#/components/responses/Problem"}
-    delete:
-      tags: [import]
-      summary: Delete a task and its result; the facts it proposed stay
-      operationId: deleteTask
-      responses:
-        "204": {description: Deleted}
-        "404": {$ref: "#/components/responses/Problem"}
-
-  /tasks/{taskId}/rejections:
-    parameters:
-      - {$ref: "#/components/parameters/taskId"}
-    post:
-      tags: [import]
-      summary: Reject every fact still proposed by this task
-      operationId: rejectTaskFacts
-      responses:
-        "200":
-          description: The task, its proposed facts now rejected
-          content:
-            application/ld+json:
-              schema: {$ref: "#/components/schemas/Task"}
-        "404": {$ref: "#/components/responses/Problem"}
-
-  /tasks/{taskId}/terms/{termId}:
-    parameters:
-      - {$ref: "#/components/parameters/taskId"}
-      - {$ref: "#/components/parameters/termId"}
-    delete:
-      tags: [import]
-      summary: Leave out a term the import did not match; no fact is recorded
-      operationId: leaveOutTerm
-      responses:
-        "204": {description: Left out}
         "404": {$ref: "#/components/responses/Problem"}
 
   /persons/{personId}/occupations:
@@ -375,7 +286,7 @@ paths:
       - {$ref: "#/components/parameters/personId"}
     get:
       tags: [preferences]
-      summary: The owner's preferences for this server, with links to those of each kind of plugin
+      summary: The owner's preferences for this server
       description: Owner only; a grant gives no access.
       operationId: getPreferences
       responses:
@@ -405,29 +316,6 @@ paths:
         "400": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
         "413": {$ref: "#/components/responses/Problem"}
-
-  /persons/{personId}/preferences/{scope}:
-    parameters:
-      - {$ref: "#/components/parameters/personId"}
-      - {$ref: "#/components/parameters/scope"}
-    get:
-      tags: [preferences]
-      summary: Instances of a plugin resource, such as the owner's saved CVs
-      operationId: getPluginResource
-      responses:
-        "200":
-          description: Preferences of the kind
-          content:
-            application/ld+json:
-              schema: {$ref: "#/components/schemas/PluginResourceInstances"}
-        "404": {$ref: "#/components/responses/Problem"}
-    delete:
-      tags: [preferences]
-      summary: Remove every instance of the plugin resource
-      operationId: resetPluginResource
-      responses:
-        "204": {description: Removed}
-        "404": {$ref: "#/components/responses/Problem"}
 
   /persons/{personId}/consents:
     parameters:
@@ -725,16 +613,8 @@ components:
     personId: {name: personId, in: path, required: true, schema: {type: string, format: uuid}}
     factId: {name: factId, in: path, required: true, schema: {type: string, format: uuid}}
     viewId: {name: viewId, in: path, required: true, schema: {type: string, format: uuid}}
-    taskId: {name: taskId, in: path, required: true, schema: {type: string, format: uuid}}
-    termId: {name: termId, in: path, required: true, schema: {type: string, format: uuid}}
     grantId: {name: grantId, in: path, required: true, schema: {type: string, format: uuid}}
     consentId: {name: consentId, in: path, required: true, schema: {type: string, format: uuid}}
-    scope:
-      name: scope
-      in: path
-      required: true
-      description: A plugin resource, as <plugin>_<resource>, e.g. cv_saved-cv
-      schema: {type: string, pattern: "^[a-z0-9-]+_[a-z0-9-]+$"}
     status:
       name: status
       in: query
@@ -843,7 +723,6 @@ components:
       x-actions:
         - {type: ViewAction, name: My record, method: GET, target: "/persons/{personId}"}
         - {type: ViewAction, name: This server, method: GET, target: /server}
-        - {type: CreateAction, name: Import a CV, method: POST, target: /imports, contentType: text/plain}
         - {type: SearchAction, name: Review proposed practices, method: GET, target: "/persons/{personId}/practices?status=proposed"}
         - {type: SearchAction, name: Review proposed occupations, method: GET, target: "/persons/{personId}/occupations?status=proposed"}
         - {type: ViewAction, name: My views, method: GET, target: "/persons/{personId}/views"}
@@ -973,7 +852,7 @@ components:
         to: {oneOf: [{$ref: "#/components/schemas/PartialDate"}, {type: "null"}]}
         level: {$ref: "#/components/schemas/Level"}
         evidence:
-          description: Any JSON. From a CV import, `{excerpt, file, line}`.
+          description: Any JSON, e.g. `{excerpt, file, line}` from a source document.
 
     Practice:
       x-actions:
@@ -1049,38 +928,6 @@ components:
       allOf:
         - $ref: "#/components/schemas/Resource"
         - $ref: "#/components/schemas/PreferencesInput"
-        - type: object
-          properties:
-            plugins:
-              description: Plugin resources holding instances for the owner
-              type: array
-              items:
-                type: object
-                required: [scope, "@id"]
-                properties:
-                  scope: {type: string}
-                  "@id": {type: string, format: uri-reference}
-
-    PluginResourceInstances:
-      x-actions:
-        - {type: DeleteAction, name: Forget what this plugin kept, method: DELETE, target: "@id"}
-      allOf:
-        - $ref: "#/components/schemas/Resource"
-        - type: object
-          required: [scope, version, entries]
-          properties:
-            scope: {type: string}
-            version: {type: string, description: Version of the resource the instances follow}
-            entries:
-              description: Instances the plugin stored, each following the resource's schema
-              type: array
-              items:
-                type: object
-                required: [key, value, updated]
-                properties:
-                  key: {type: string}
-                  value: {description: Any JSON value}
-                  updated: {type: string, format: date-time}
 
     ConsentInput:
       type: object
@@ -1088,10 +935,10 @@ components:
       properties:
         kind:
           type: string
-          enum: [remote-endpoint, hosted-terms, proposal]
+          enum: [hosted-terms, proposal]
           description: Grants record their own consent (kind grant)
         subject:
-          description: An endpoint URL, a URL of terms, an author. Absent, agreement by default to the whole kind
+          description: A URL of terms, an author. Absent, agreement by default to the whole kind
           type: [string, "null"]
 
     Consent:
@@ -1102,7 +949,7 @@ components:
         - type: object
           required: [kind, given]
           properties:
-            kind: {type: string, enum: [remote-endpoint, hosted-terms, grant, proposal]}
+            kind: {type: string, enum: [hosted-terms, grant, proposal]}
             subject: {type: [string, "null"]}
             given: {type: string, format: date-time}
             withdrawn: {type: [string, "null"], format: date-time}
@@ -1275,69 +1122,6 @@ components:
                 required: [at]
                 properties:
                   at: {type: string, format: date-time}
-
-    Task:
-      x-actions:
-        - {type: ViewAction, name: Refresh, method: GET, target: "@id", when: state is ongoing}
-        - {type: AcceptAction, name: Yes, read it, method: PATCH, target: "@id", body: {stage: find}, when: kind is cv-import and stage is confirm}
-        - {type: CancelAction, name: Stop, method: PATCH, target: "@id", body: {state: abandoned}, when: state is ongoing}
-        - {type: SearchAction, name: Review the proposed practices, method: GET, target: "/persons/{personId}/practices?status=proposed", when: kind is cv-import and state is finished}
-        - {type: SearchAction, name: Review the proposed occupations, method: GET, target: "/persons/{personId}/occupations?status=proposed", when: kind is cv-import and state is finished}
-        - {type: UpdateAction, name: Resume, method: PATCH, target: "@id", body: {state: ongoing}, when: state is interrupted and the kind allows it}
-        - {type: RejectAction, name: Reject all facts proposed by this task, method: POST, target: "@id/rejections", when: state is interrupted or abandoned}
-      allOf:
-        - $ref: "#/components/schemas/Resource"
-        - type: object
-          required: [kind, state, started]
-          properties:
-            kind: {type: string, enum: [cv-import]}
-            state:
-              description: Canonical; ongoing until finished, abandoned or interrupted
-              type: string
-              enum: [ongoing, finished, abandoned, interrupted]
-            stage:
-              description: "While ongoing; defined by the kind. cv-import: extract (skipped for text), confirm, find"
-              type: [string, "null"]
-            stages:
-              description: The stages of this task, in order, for a progress bar
-              type: array
-              items:
-                type: object
-                required: [name, progress]
-                properties:
-                  name: {type: string}
-                  label: {type: string}
-                  progress: {type: string, enum: [done, current, skipped, to-do]}
-            text:
-              description: "cv-import, at the confirm stage: the extracted text; removed when the task ends"
-              type: [string, "null"]
-            started: {type: string, format: date-time}
-            ended: {type: [string, "null"], format: date-time}
-            result:
-              description: "Per kind; kept until the task is deleted. cv-import: terms not matched, each removed when resolved into a fact or left out"
-              type: [object, "null"]
-              properties:
-                unresolved:
-                  type: array
-                  items:
-                    type: object
-                    x-actions:
-                      - {type: DeleteAction, name: Leave out, method: DELETE, target: "@id"}
-                    required: ["@id", term, excerpt]
-                    properties:
-                      "@id": {type: string, format: uri-reference}
-                      term: {type: string}
-                      excerpt: {type: string}
-                      line: {type: [integer, "null"], minimum: 1}
-            problem:
-              oneOf: [{$ref: "#/components/schemas/Problem"}, {type: "null"}]
-
-    TaskChange:
-      description: "Merge patch on a task: a stage to move to, or a state: abandoned to stop, ongoing to resume"
-      type: object
-      properties:
-        stage: {type: string}
-        state: {type: string, enum: [abandoned, ongoing]}
 
     Candidate:
       type: object
