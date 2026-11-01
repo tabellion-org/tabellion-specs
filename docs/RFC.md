@@ -120,7 +120,7 @@ Application
 : A client that runs on another host than the server, such as a mobile app.
 
 Plugin
-: A system that runs next to a server, on its host or private network, and adds features to it, such as screens and kinds of tasks, adapters, which implement a function of the server, or both (Section 4.10).
+: A system that extends a person's instance, on a device or a server, and uses its data and API. It adds features, such as screens and kinds of tasks, adapters, which implement a function of the server, or both (Section 4.10).
 
 Endpoint
 : A service on another host that a server or a plugin calls, such as a language model provider.
@@ -375,6 +375,7 @@ A skill named in a source without a period, such as in the summary of a CV, SHOU
 - A plugin reads and writes only the scopes of its own resources. It MUST NOT keep other data, except a cache that holds no personal data and that it can rebuild, such as vectors of ESCO and Wikidata labels.
 - When a plugin declares a new version of a resource, it MUST migrate the stored instances to that version before it reports ready (Section 7.2).
 - A server MUST route every request to a plugin's endpoints, screens included, through its own address and its own authentication. A client does not call a plugin directly.
+- A server MUST pass the authenticated person with every request it routes to a plugin. A plugin calls the API as that person and has no identity of its own.
 - A plugin MUST NOT call an external endpoint it does not declare.
 - The rules of Sections 3 and 4 MUST NOT depend on a plugin. Without a plugin, a server still lets the owner create, change, review and delete facts, and write views.
 - A server SHOULD NOT offer an action that needs a plugin that is not ready or not healthy (Section 7.2). It MAY tell the owner which plugin is missing.
@@ -435,7 +436,7 @@ A plugin declares what it is and what it offers (Section 7.1), when the server i
 
 ### 7.2. Initialization
 
-1. The server sends the plugin an initialization request: the revision of this document it follows, the address of its API, and a credential for the plugin's calls to it.
+1. The server sends the plugin an initialization request: the revision of this document it follows and the address of its API.
 2. The plugin answers with its declaration (Section 7.1), or with a problem detail if it cannot run with this server.
 3. The server checks the declaration (Section 7.1), creates the scopes of the declared resources (Section 4.11), and records which external endpoints need the owner's consent (Section 4.12).
 4. The server routes no request to the plugin until its readiness probe answers ready.
@@ -481,8 +482,8 @@ Test data for conformance, a record and the document it was written from, is pub
 - Evidence is opaque and can come from any author. A client MUST NOT run or render evidence as active content.
 - A description is text from any author. A client that renders it as Markdown MUST NOT render raw HTML or run scripts from it.
 - A grant's credential is a secret. A server SHOULD NOT keep it in a form a reader could reuse, such as a bearer token in clear.
-- A server reachable from a web browser, including one listening on localhost only, can receive requests from any web page the browser opens. A server SHOULD authenticate every request, also on localhost.
-- A server SHOULD authenticate the plugins it calls and the plugins that call it, also on its host or private network.
+- A server reachable from a web browser, including one listening on localhost only, can receive requests from any web page the browser opens. A server SHOULD authenticate every request, also on localhost. A server MUST refuse a change sent with a content type a web page can send without a preflight [FETCH] (`text/plain`, `application/x-www-form-urlencoded`, `multipart/form-data`), a request that carries an `Origin` other than its own, and a request whose `Host` is not one of its names.
+- A plugin is as strong as the identification of the person it acts for (Section 4.10).
 - Calls between hosts, from an application to a server, or from a server or a plugin to an endpoint, MUST use TLS.
 - What a plugin returns or sends is untrusted input, like any change from a client (Section 4.10).
 - Facts state what their author claims. This document gives no means to verify a claim; a reader decides whether to trust it.
@@ -518,6 +519,7 @@ This document has no IANA actions.
 - [WIKIDATA] Wikimedia Foundation, "Wikidata", <https://www.wikidata.org>.
 - [JSON-SCHEMA] Wright, A., Andrews, H., Hutton, B., and G. Dennis, "JSON Schema: A Media Type for Describing JSON Documents", draft-bhutton-json-schema-01, June 2022, <https://json-schema.org/draft/2020-12/json-schema-core>.
 - [OPENAPI] OpenAPI Initiative, "OpenAPI Specification v3.1.0", February 2021, <https://spec.openapis.org/oas/v3.1.0>.
+- [FETCH] WHATWG, "Fetch Standard", Living Standard, <https://fetch.spec.whatwg.org/>.
 - [JSON-LD11] Sporny, M., Longley, D., Kellogg, G., Lanthaler, M., Champin, P., and N. Lindström, "JSON-LD 1.1", W3C Recommendation, July 2020, <https://www.w3.org/TR/json-ld11/>.
 
 ### 13.2. Informative References
