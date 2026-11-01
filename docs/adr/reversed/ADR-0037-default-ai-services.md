@@ -1,6 +1,6 @@
 # ADR-0037: Default AI services
 
-- Status: Proposed
+- Status: Superseded by ADR-0038
 - Date: 2026-10-31
 - Drafted by: agent (Claude Code, claude-opus-5-5)
 
@@ -51,7 +51,7 @@ Owner's words.
 
 ## References
 
-- [APR-0002: Simple adoption curve](../apr/APR-0002-simple-adoption-curve.md)
-- [APR-0007: AI as a helper](../apr/APR-0007-ai-as-a-helper.md)
-- [ADR-0028: Core and plugins as services](ADR-0028-core-and-plugins-as-services.md)
+- [APR-0002: Simple adoption curve](../../apr/APR-0002-simple-adoption-curve.md)
+- [APR-0007: AI as a helper](../../apr/APR-0007-ai-as-a-helper.md)
+- [ADR-0028: Core and plugins as services](../ADR-0028-core-and-plugins-as-services.md)
 - [ADR-0036: Architecture of AI functionalities](ADR-0036-architecture-of-ai-functionalities.md)

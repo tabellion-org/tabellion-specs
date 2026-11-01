@@ -4,7 +4,7 @@
 - Model: Claude Opus 5.5 (claude-opus-5-5)
 - Tool: Claude Code
 - Status: Open, not started
-- For: [ADR-0037 default AI services](../docs/adr/ADR-0037-default-ai-services.md), proposed
+- For: [ADR-0037 default AI services](../docs/adr/reversed/ADR-0037-default-ai-services.md), proposed
 - Kind: research, throwaway code in `spikes/`, run in Docker
 
 ## Goal

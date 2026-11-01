@@ -81,3 +81,4 @@ All notable changes to this project are documented here. Versions follow [Semant
 - ADR-0036 architecture of AI functionalities: functions behind ports, AI-free core adapters, AI clients for the rest, plugins declare their technologies.
 - API: grants per view, with auth methods socket and bearer (OpenID Connect to define), revocation and access log; occupation description.
 - Specification: a plugin extends a person's instance and calls the API as the person it acts for, with no credential of its own (4.10, 7.2); a server refuses changes a web page can send without a preflight, a foreign `Origin` and an unknown `Host` (10). ADR-0032 rewritten: a plugin acts as the person.
+- ADR-0038 core pivot: generative AI at the user level, by clients and agents; a local embeddings model for search, with an adapter without embeddings. ADR-0036 and ADR-0037 superseded. Tag `pre-pivot` marks the state before.
