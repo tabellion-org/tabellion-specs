@@ -406,25 +406,25 @@ paths:
         "404": {$ref: "#/components/responses/Problem"}
         "413": {$ref: "#/components/responses/Problem"}
 
-  /persons/{personId}/preferences/{kind}:
+  /persons/{personId}/preferences/{scope}:
     parameters:
       - {$ref: "#/components/parameters/personId"}
-      - {$ref: "#/components/parameters/kind"}
+      - {$ref: "#/components/parameters/scope"}
     get:
       tags: [preferences]
-      summary: What a kind of plugin keeps for the owner, such as the filters of the last CV
-      operationId: getPluginPreferences
+      summary: Instances of a plugin resource, such as the owner's saved CVs
+      operationId: getPluginResource
       responses:
         "200":
           description: Preferences of the kind
           content:
             application/ld+json:
-              schema: {$ref: "#/components/schemas/PluginPreferences"}
+              schema: {$ref: "#/components/schemas/PluginResourceInstances"}
         "404": {$ref: "#/components/responses/Problem"}
     delete:
       tags: [preferences]
-      summary: Remove every preference of the kind
-      operationId: resetPluginPreferences
+      summary: Remove every instance of the plugin resource
+      operationId: resetPluginResource
       responses:
         "204": {description: Removed}
         "404": {$ref: "#/components/responses/Problem"}
@@ -729,12 +729,12 @@ components:
     termId: {name: termId, in: path, required: true, schema: {type: string, format: uuid}}
     grantId: {name: grantId, in: path, required: true, schema: {type: string, format: uuid}}
     consentId: {name: consentId, in: path, required: true, schema: {type: string, format: uuid}}
-    kind:
-      name: kind
+    scope:
+      name: scope
       in: path
       required: true
-      description: A kind of plugin the server declares, without its version, e.g. term-matching
-      schema: {type: string, pattern: "^[a-z][a-z0-9-]*$"}
+      description: A plugin resource, as <plugin>_<resource>, e.g. cv_saved-cv
+      schema: {type: string, pattern: "^[a-z0-9-]+_[a-z0-9-]+$"}
     status:
       name: status
       in: query
@@ -1052,26 +1052,27 @@ components:
         - type: object
           properties:
             plugins:
-              description: Kinds of plugin that keep preferences for the owner
+              description: Plugin resources holding instances for the owner
               type: array
               items:
                 type: object
-                required: [kind, "@id"]
+                required: [scope, "@id"]
                 properties:
-                  kind: {type: string}
+                  scope: {type: string}
                   "@id": {type: string, format: uri-reference}
 
-    PluginPreferences:
+    PluginResourceInstances:
       x-actions:
         - {type: DeleteAction, name: Forget what this plugin kept, method: DELETE, target: "@id"}
       allOf:
         - $ref: "#/components/schemas/Resource"
         - type: object
-          required: [kind, entries]
+          required: [scope, version, entries]
           properties:
-            kind: {type: string}
+            scope: {type: string}
+            version: {type: string, description: Version of the resource the instances follow}
             entries:
-              description: Keys and values the plugin stored; opaque to the server
+              description: Instances the plugin stored, each following the resource's schema
               type: array
               items:
                 type: object
