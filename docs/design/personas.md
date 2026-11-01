@@ -27,3 +27,9 @@ Its role in the system is to help create valuable skills assessments and record 
 ## P5: Thomas
 
 34, JavaScript developer. Likes managed services, doesn't have time. Wants to use an app; would adopt the system if it is a service ([APR-0005](../apr/APR-0005-hosted-service-possible.md)).
+
+## P6: Sam
+
+41, IT career. All for generative AI: runs a lot of agents and wants things fast, at any cost. Does everything through an agentic framework.
+
+Sees no need to install a plugin to parse a CV: gives his CV, the specification and the API contract to a multimodal model, which feeds his local instance.
