@@ -4,7 +4,7 @@
 - Model: Claude Opus 5.5 (claude-opus-5-5)
 - Tool: Claude Code; review by a security reviewer sub-agent
 - Status: Open, not started
-- Scope: `docs/RFC.md` (Sections 4.10, 7.2, 10, 11), `api/openapi.yaml`, ADR-0016, ADR-0032, ADR-0035
+- Scope: `docs/RFC.md` (Sections 4.10, 7.2, 10, 11), `api/openapi.yaml`, ADR-0016, ADR-0035
 
 ## Goal
 

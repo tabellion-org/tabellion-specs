@@ -80,3 +80,4 @@ All notable changes to this project are documented here. Versions follow [Semant
 - Specification: plugin declaration (7.1: name, version, endpoints canonical or custom, resources, menu, external endpoints, probes) and initialization (7.2); plugin resources, versioned, stored in scopes `<plugin>_<resource>` (3.12); requests to plugins routed through the server; term matching is now 7.3.
 - ADR-0036 architecture of AI functionalities: functions behind ports, AI-free core adapters, AI clients for the rest, plugins declare their technologies.
 - API: grants per view, with auth methods socket and bearer (OpenID Connect to define), revocation and access log; occupation description.
+- Specification: a plugin extends a person's instance and calls the API as the person it acts for, with no credential of its own (4.10, 7.2); a server refuses changes a web page can send without a preflight, a foreign `Origin` and an unknown `Host` (10). ADR-0032 withdrawn.
