@@ -117,7 +117,7 @@ Application
 
 ## 3. Data Model
 
-Types: `uuid` is a UUID [RFC9562]; `date` is a year, a year and month, or a full date (YYYY, YYYY-MM or YYYY-MM-DD), at the precision its source gives, and stands for the whole year or month it names; `datetime` is a date-time [RFC3339]; `uri` is an absolute URI [RFC3986]. A field marked optional MAY be absent or null.
+Types: `uuid` is a UUID [RFC9562]; `date` is a year, a year and month, or a full date (YYYY, YYYY-MM or YYYY-MM-DD), at the precision its source gives, and stands for the whole year or month it names; a full date MUST exist in the Gregorian calendar; `datetime` is a date-time [RFC3339]; `uri` is an absolute URI [RFC3986]. A field marked optional MAY be absent or null.
 
 ### 3.1. Person
 
@@ -169,7 +169,7 @@ How a person presents themself to a reader. A server MUST support several identi
 | context | uri | optional; a Wikidata item |
 | occupation | Occupation held id | optional |
 | from | date | required, except on a proposed practice (Section 4.1) |
-| to | date | optional; absent: a single date, or ongoing |
+| to | date | optional; absent: ongoing. A single date: `to` equal to `from` |
 | level | integer, 1 to 5 | optional |
 
 ### 3.6. Concept
@@ -246,7 +246,9 @@ Preferences of scope `server` defined by this document:
 - A fact created by anyone other than the owner MUST be created with status proposed.
 - A server MUST let the owner create facts with status accepted.
 - A server MUST let the owner change any field of any fact in their record, its status included, whatever its current status and author.
+- An author other than the owner MAY delete a fact they authored while it is proposed. They MUST NOT change it, or any other fact.
 - A server MUST refuse a practice with status accepted and no `from` date.
+- A server MUST refuse a fact whose `to` ends before its `from` begins (Section 4.5).
 - A server MUST let the owner delete facts. A deleted fact is no longer in the record.
 - A server MUST NOT delete an occupation held that practices refer to, unless the owner, in the same operation, moves those practices to another occupation held or deletes them.
 - A fact proposed from a source SHOULD hold only what the source states. A field the source does not state, or states unclearly, is left empty: an uncertain fact lacks definitions, and its completion shows it.
@@ -255,7 +257,7 @@ Preferences of scope `server` defined by this document:
 ### 4.2. Identifiers
 
 - A person MUST be identified by a version 4 UUID that never changes. Facts carry only this identifier of the person.
-- Skills and occupations MUST be ESCO URIs. Concepts and contexts MUST be Wikidata item URIs.
+- Skills and occupations MUST be ESCO URIs. Concepts and contexts MUST be Wikidata item URIs, in the form `http://www.wikidata.org/entity/Q<n>`; `http://www.wikidata.org` is the canonical protocol and host. A server MAY accept other forms of the same item and stores this one. A client or a server MAY fetch an item from a mirror by replacing the canonical protocol and host.
 - Status and kind are exchanged as the names given in Section 3. How a server stores them is not specified.
 
 ### 4.3. Levels
@@ -287,6 +289,11 @@ A skill named in a source without a period, such as in the summary of a CV, SHOU
 ### 4.5. Views
 
 - A view selects the facts that match its `include` rules or its `include_facts` list, and do not appear in its `exclude_facts` list. The deny list wins.
+- A view without `include` rules selects only its `include_facts`.
+- An empty list in a rule matches no fact.
+- A rule that does not apply to a kind of fact excludes that fact, such as `skill_under` on an occupation held.
+- `include.occupation` and `include.occupation_kind` select the occupation held and the practices at it.
+- `include.status` also applies to `include_facts`.
 - A fact matches `include.period` if its own period overlaps it. A `from` date is read as the first day it stands for, a `to` date as the last.
 - Without `include.status`, a view selects proposed and accepted facts. A view read under a grant selects only accepted facts unless its `include.status` says otherwise.
 - Rejected facts are never selected.
@@ -330,6 +337,7 @@ A skill named in a source without a period, such as in the summary of a CV, SHOU
   - it accepts facts proposed by an author other than the owner (`proposal`).
 - A consent without a subject agrees by default to every act of its kind. It is a consent like the others, kept with the record.
 - Creating a grant records its consent, with the grant as subject. Revoking the grant withdraws it.
+- Withdrawing a grant's consent revokes the grant.
 - A server MUST let the owner withdraw a consent at any time. A withdrawn consent allows no further act. A server keeps a withdrawn consent, with its date.
 
 ## 5. Vocabulary
