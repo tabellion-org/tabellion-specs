@@ -6,7 +6,7 @@
 
 ## Context
 
-The web UI is part of the main binary and a client of the public HTTP API, driven by its actions (ADR-0015, ADR-0016). An action the server offers appears in the UI without a UI change.
+The web UI is part of the main binary (ADR-0016).
 
 The MVP screens: home, CV import and its progress, review of proposed facts, identity, view form with a preview of the selected facts, export. The review screen is the most interactive: accept or reject, edit, split, expand, accept a group, resolve a term (US-09).
 
@@ -32,7 +32,7 @@ Constraints:
 
 A, HTMX with server-rendered HTML. The UI functions ([ui-functions.md](../design/ui-functions.md)) are mostly server actions; its own functions are access, presentation, sequences of actions and language.
 
-- It follows the API: an action is a link or a form, rendered by one template, so a new action needs no UI change (ADR-0016).
+- It follows the API: an action is a link or a form, rendered by one template (ADR-0016).
 - The binary and CI stay Go only (ADR-0020).
 - One message catalogue for the API and the UI (ADR-0019).
 
@@ -50,7 +50,7 @@ Returning web pages seems ugly, but in a hexagonal approach it is clean: `/api` 
 
 ## Consequences
 
-- Two driving adapters on the same core: `/api` (JSON-LD, the OpenAPI contract) and `/ui` (HTML). Neither holds rules; both show the actions the core makes available.
+- Two driving adapters on the same core: `/api` (JSON-LD, the OpenAPI contract) and `/ui` (HTML). Neither holds rules.
 - The `/ui` adapter calls the core directly, not the HTTP API. No feature exists only in the UI.
 - The review screen's split and expand are written as small scripts; to check on the wireframes.
 
