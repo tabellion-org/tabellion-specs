@@ -37,6 +37,11 @@ The RFC and `openapi.yaml` disagree in several places, and the RFC is silent in 
   - CEFR to level: 4.3 says how a level is evaluated is outside the document, and CEFR has six levels against five. Rec: no table in the RFC; a client keeps the CEFR level in evidence.
 - [ ] 13. Storage format (ADR-0035; AgDR-0100 in tabellion-core). Typed columns, UTC times as fixed-width text, partial dates as text at their precision, `PRAGMA user_version` per file. Rec: keep it until the first release keeps data, then write an ADR.
 
+- [ ] 22. Write grants (3.8, 4.6, 4.10). Owner: a grant gives read access through a view AND/OR write access to resources (not XOR). A write grant is allowed on all resources or a subset. Use: an agent imports a CV by proposing facts, under a grant the person gives. Today a grant requires a view and only reads; an author other than the owner has no credential.
+  - [x] RFC: grantee; grant with `views` (one or more) and `propose` (`all`, or occupation held, practice), at least one; proposals checked, logged and consented (`proposal`, grantee as subject); a grant never changes views, grants, consents, identities or preferences.
+  - [ ] Binding: `GrantInput` and `Grant` (`views`, `propose`, `grantee`), access log entries, OIDC `issuer` and `subject`, author credentials for proposals.
+  - [ ] Open: identities have no status, so they cannot be proposed.
+
 ## Binding fixes, no decision
 
 - [ ] 14. The `Preferences` schema rejects the server's own responses: `additionalProperties: false` on `PreferencesInput` inside an `allOf`. Fix: `unevaluatedProperties: false` on `Preferences`, or `additionalProperties` on the request body only.

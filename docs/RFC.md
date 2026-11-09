@@ -94,11 +94,14 @@ Evidence
 View
 : A stored selection of facts and of the fields shown, written by the owner.
 
+Grantee
+: A person, an organisation or a system holding a grant.
+
 Reader
-: A person, an organisation or a system that reads a record through a view.
+: A grantee that reads a record through a view.
 
 Grant
-: The permission given by the owner to a reader to read one view.
+: The permission given by the owner to a grantee: to read one or more views, to propose resources, or both.
 
 Preference
 : How the owner likes a server to work for them, such as the languages labels are shown in. Not a fact, and not part of the record.
@@ -110,7 +113,7 @@ Server
 : A system that keeps records and enforces the rules of this document.
 
 Client
-: A system that reads or changes a record through a server, for a person: the owner or a reader. A client application, such as a web interface or a mobile app, is a client.
+: A system that reads or changes a record through a server, for a person: the owner or a grantee. A client application, such as a web interface or a mobile app, is a client.
 
 Application
 : A client that runs on another host than the server, such as a mobile app.
@@ -144,7 +147,7 @@ How a person presents themself to a reader. A server MUST support several identi
 |---|---|---|
 | id | uuid | required |
 | person | Person id | required |
-| author | string | required; who states the fact: the person or another person |
+| author | string | required; who states the fact: the owner, or a grantee that proposes it |
 | recorded | datetime | required |
 | status | proposed, accepted, rejected | required |
 | evidence | any JSON value [RFC8259] | optional |
@@ -202,14 +205,17 @@ How a person presents themself to a reader. A server MUST support several identi
 | Field | Type | Requirement |
 |---|---|---|
 | id | uuid | required |
-| view | View id | required |
-| reader | string | required |
+| views | list of View ids | optional; the views the grantee reads. Absent: no read access |
+| propose | `all`, or a list of resources: occupation held, practice | optional; what the grantee may propose. Absent: nothing |
+| grantee | string | required |
 | identity | Identity id | optional; how the person presents themself to this reader |
-| auth | object | required; how the reader authenticates: a `method` and its parameters. Methods are defined by the HTTP binding |
+| auth | object | required; how the grantee authenticates: a `method` and its parameters. Methods are defined by the HTTP binding |
 | status | active, revoked | required |
 | expires | datetime | optional |
 
-An access log entry holds a grant id and the datetime of a read.
+A grant MUST have `views`, `propose`, or both.
+
+An access log entry holds a grant id, the datetime, and the act: the read of a view, or the proposal of a resource, with its id.
 
 ### 3.9. Preference
 
@@ -306,7 +312,9 @@ A skill named in a source without a period, such as in the summary of a CV, SHOU
 
 - A reader MUST NOT read a record except through a view, under an active grant that has not expired.
 - The owner reads the whole record, and any of their views, without a grant.
-- A server MUST record each read under a grant in the access log.
+- A grantee MUST NOT create a resource except of a kind listed in its grant's `propose`, under an active grant that has not expired. A fact so created is proposed (Section 4.1).
+- A grant never lets a grantee change a view, a grant, a consent, an identity or a preference.
+- A server MUST record each read and each proposal under a grant in the access log.
 - A server MUST let the owner revoke a grant at any time. A revoked grant gives no further access.
 
 ### 4.7. Completion
@@ -336,8 +344,8 @@ A skill named in a source without a period, such as in the summary of a CV, SHOU
   - it gives a reader access to a view (`grant`);
   - it accepts facts proposed by an author other than the owner (`proposal`).
 - A consent without a subject agrees by default to every act of its kind. It is a consent like the others, kept with the record.
-- Creating a grant records its consent, with the grant as subject. Revoking the grant withdraws it.
-- Withdrawing a grant's consent revokes the grant.
+- Creating a grant with `views` records a `grant` consent, with the grant as subject. Creating a grant with `propose` records a `proposal` consent, with the grantee as subject. Revoking the grant withdraws them.
+- Withdrawing a consent a grant recorded revokes the grant.
 - A server MUST let the owner withdraw a consent at any time. A withdrawn consent allows no further act. A server keeps a withdrawn consent, with its date.
 
 ## 5. Vocabulary
@@ -368,7 +376,7 @@ Test data for conformance, a record and the document it was written from, is pub
 
 ## 9. Security Considerations
 
-- A grant gives access to one view. A server MUST check the grant on every read, as it can be revoked or expire.
+- A grant gives access to one or more views, and to the proposal of the resources it lists. A server MUST check the grant on every read and every proposal, as it can be revoked or expire.
 - Evidence is opaque and can come from any author. A client MUST NOT run or render evidence as active content.
 - A description is text from any author. A client that renders it as Markdown MUST NOT render raw HTML or run scripts from it.
 - A grant's credential is a secret. A server SHOULD NOT keep it in a form a reader could reuse, such as a bearer token in clear.
@@ -381,7 +389,7 @@ Test data for conformance, a record and the document it was written from, is pub
 - A record describes a person's working life: it is personal data.
 - A person is identified by a UUID only. Names and contacts are kept apart, in identities, and given to a reader only through the identity chosen for a grant.
 - The person decides what each reader sees; the deny list of a view always wins.
-- The access log tells the person who read which view, and when.
+- The access log tells the person who read which view, who proposed what, and when.
 - Preferences are personal data, read by the owner only.
 - A server MUST NOT send usage data, such as telemetry, to anyone.
 
