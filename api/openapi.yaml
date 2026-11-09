@@ -1449,3 +1449,9 @@ components:
         status: {type: integer}
         detail: {type: string}
         instance: {type: string, format: uri-reference}
+        rule:
+          type: string
+          description: The section of the specification whose rule the request broke, for example "4.1". Present when a rule refused the request.
+        field:
+          type: string
+          description: The member of the request at fault, for example "from". Present when a refusal concerns one member.
