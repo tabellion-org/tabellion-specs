@@ -136,7 +136,7 @@ How a person presents themself to a reader. A server MUST support several identi
 
 | Field | Type | Requirement |
 |---|---|---|
-| id | string | required |
+| id | uuid | required |
 | person | Person id | required |
 | label | string | required; a name or a pseudonym |
 | contact | string | optional; e.g. an email address |
@@ -147,7 +147,7 @@ How a person presents themself to a reader. A server MUST support several identi
 |---|---|---|
 | id | uuid | required |
 | person | Person id | required |
-| author | string | required; who states the fact: the owner, or a grantee that proposes it |
+| author | uuid | required; who states the fact: the person (the owner), or the grant under which it is proposed |
 | recorded | datetime | required |
 | status | proposed, accepted, rejected | required |
 | evidence | any JSON value [RFC8259] | optional |
@@ -187,7 +187,7 @@ How a person presents themself to a reader. A server MUST support several identi
 
 | Field | Type | Requirement |
 |---|---|---|
-| id | string | required |
+| id | uuid | required |
 | person | Person id | required |
 | include.occupation_kind | list of kinds | optional; absent: no restriction |
 | include.occupation | list of Occupation held ids | optional |
@@ -196,9 +196,9 @@ How a person presents themself to a reader. A server MUST support several identi
 | include.status | list of proposed, accepted | optional; default in Section 4.5 |
 | include_facts | list of fact ids | optional; allow list |
 | exclude_facts | list of fact ids | optional; deny list |
-| show.level | boolean | required |
-| show.evidence | boolean | required |
-| show.description | boolean | required; the description of occupations held |
+| show.level | boolean | optional; default true |
+| show.evidence | boolean | optional; default false |
+| show.description | boolean | optional; default false; the description of occupations held |
 
 ### 3.8. Grant and access log
 
@@ -239,7 +239,7 @@ Preferences of scope `server` defined by this document:
 | id | uuid | required |
 | person | Person id | required |
 | kind | hosted-terms, grant, proposal | required |
-| subject | string | optional; what the consent is for: a URL of terms, a Grant id, an author. Absent: agreement by default to the whole kind |
+| subject | string | optional; what the consent is for: a URL of terms, or a Grant id. Absent: agreement by default to the whole kind |
 | given | datetime | required |
 | withdrawn | datetime | optional |
 
@@ -263,7 +263,7 @@ Preferences of scope `server` defined by this document:
 ### 4.2. Identifiers
 
 - A person MUST be identified by a version 4 UUID that never changes. Facts carry only this identifier of the person.
-- Skills and occupations MUST be ESCO URIs. Concepts and contexts MUST be Wikidata item URIs, in the form `http://www.wikidata.org/entity/Q<n>`; `http://www.wikidata.org` is the canonical protocol and host. A server MAY accept other forms of the same item and stores this one. A client or a server MAY fetch an item from a mirror by replacing the canonical protocol and host.
+- Skills and occupations MUST be ESCO URIs [ESCO]. Concepts and contexts MUST be Wikidata item URIs [WIKIDATA], in the form `http://www.wikidata.org/entity/Q<n>`; `http://www.wikidata.org` is the canonical protocol and host. A server MAY accept other forms of the same item and stores this one. A client or a server MAY fetch an item from a mirror by replacing the canonical protocol and host.
 - Status and kind are exchanged as the names given in Section 3. How a server stores them is not specified.
 
 ### 4.3. Levels
@@ -284,11 +284,11 @@ Who set a level is the author of the fact. How a level is evaluated is outside t
 - A concept that does not exist in Wikidata is composed: `is` names the closest Wikidata item, and `with` the Wikidata items that set the concept apart. Example: a Kafka pipeline is a pipeline (Q1192422) with Apache Kafka (Q16235208).
 - A server MUST NOT accept a concept identified by anything other than Wikidata items.
 
-### 4.4.1. Human languages
+#### 4.4.1. Human languages
 
 A human language SHOULD be recorded as a practice of the ESCO language skill, with the Wikidata item of the language as concept, over the period the person has used it; for a native language, since birth.
 
-### 4.4.2. Skills named without a period
+#### 4.4.2. Skills named without a period
 
 A skill named in a source without a period, such as in the summary of a CV, SHOULD be proposed as a practice without a `from` date. The owner sets the date before accepting it (Section 4.1).
 
@@ -314,6 +314,7 @@ A skill named in a source without a period, such as in the summary of a CV, SHOU
 - The owner reads the whole record, and any of their views, without a grant.
 - A grantee MUST NOT create a resource except of a kind listed in its grant's `propose`, under an active grant that has not expired. A fact so created is proposed (Section 4.1).
 - A grant never lets a grantee change a view, a grant, a consent, an identity or a preference.
+- A reader sees only the identity chosen in its grant. Only the owner chooses another identity for a resume.
 - A server MUST record each read and each proposal under a grant in the access log.
 - A server MUST let the owner revoke a grant at any time. A revoked grant gives no further access.
 
@@ -333,7 +334,7 @@ A skill named in a source without a period, such as in the summary of a CV, SHOU
 
 - Preferences are not facts: a server changes them in place and keeps no history.
 - Only the owner reads and changes preferences. A grant gives no access to them.
-- A server SHOULD limit the size of a value and of a scope. Preferences do not hold documents.
+- A server SHOULD limit the size of a value and of a scope. Preferences do not hold documents; a preference MAY refer to one by identifier (an identity, a view).
 - When `languages` is set, a server MUST return labels in those languages, in that order, before the languages a client asks for (Section 8).
 - A client MAY keep its own preferences instead of the server's. Keeping the two in step is the client's choice.
 
@@ -344,7 +345,7 @@ A skill named in a source without a period, such as in the summary of a CV, SHOU
   - it gives a reader access to a view (`grant`);
   - it accepts facts proposed by an author other than the owner (`proposal`).
 - A consent without a subject agrees by default to every act of its kind. It is a consent like the others, kept with the record.
-- Creating a grant with `views` records a `grant` consent, with the grant as subject. Creating a grant with `propose` records a `proposal` consent, with the grantee as subject. Revoking the grant withdraws them.
+- Creating a grant with `views` records a `grant` consent, with the grant as subject. Creating a grant with `propose` records a `proposal` consent, with the grant as subject. Revoking the grant withdraws them.
 - Withdrawing a consent a grant recorded revokes the grant.
 - A server MUST let the owner withdraw a consent at any time. A withdrawn consent allows no further act. A server keeps a withdrawn consent, with its date.
 
@@ -380,7 +381,7 @@ Test data for conformance, a record and the document it was written from, is pub
 - Evidence is opaque and can come from any author. A client MUST NOT run or render evidence as active content.
 - A description is text from any author. A client that renders it as Markdown MUST NOT render raw HTML or run scripts from it.
 - A grant's credential is a secret. A server SHOULD NOT keep it in a form a reader could reuse, such as a bearer token in clear.
-- A server reachable from a web browser, including one listening on localhost only, can receive requests from any web page the browser opens. A server SHOULD authenticate every request, also on localhost. A server MUST refuse a change sent with a content type a web page can send without a preflight [FETCH] (`text/plain`, `application/x-www-form-urlencoded`, `multipart/form-data`), a request that carries an `Origin` other than its own, and a request whose `Host` is not one of its names.
+- A server reachable from a web browser, including one listening on localhost only, can receive requests from any web page the browser opens. A server SHOULD authenticate every request, also on localhost.
 - Calls between hosts, from an application to a server, MUST use TLS.
 - Facts state what their author claims. This document gives no means to verify a claim; a reader decides whether to trust it.
 
@@ -392,6 +393,7 @@ Test data for conformance, a record and the document it was written from, is pub
 - The access log tells the person who read which view, who proposed what, and when.
 - Preferences are personal data, read by the owner only.
 - A server MUST NOT send usage data, such as telemetry, to anyone.
+- A server MUST NOT send text of a record to a third party without the owner's consent. Fetching a label by its identifier sends no text of the record.
 
 ## 11. IANA Considerations
 
@@ -412,7 +414,6 @@ This document has no IANA actions.
 - [ESCO] European Commission, "ESCO: European Skills, Competences, Qualifications and Occupations", <https://esco.ec.europa.eu>.
 - [WIKIDATA] Wikimedia Foundation, "Wikidata", <https://www.wikidata.org>.
 - [OPENAPI] OpenAPI Initiative, "OpenAPI Specification v3.1.0", February 2021, <https://spec.openapis.org/oas/v3.1.0>.
-- [FETCH] WHATWG, "Fetch Standard", Living Standard, <https://fetch.spec.whatwg.org/>.
 - [JSON-LD11] Sporny, M., Longley, D., Kellogg, G., Lanthaler, M., Champin, P., and N. Lindström, "JSON-LD 1.1", W3C Recommendation, July 2020, <https://www.w3.org/TR/json-ld11/>.
 
 ### 12.2. Informative References

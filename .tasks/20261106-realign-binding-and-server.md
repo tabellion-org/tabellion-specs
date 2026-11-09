@@ -22,6 +22,17 @@ Write grants (RFC 3.8, 4.6, 4.10, 9, 10):
 - [ ] `GrantAuth` method `oidc`: `issuer` and `subject`.
 - [ ] JSON-LD context: `grantee`, `views`, `propose`, `labels`.
 
+RFC changes of 2026-11-09:
+
+- [ ] `author` is a UUID: the person's UUID for the owner, or the grant id for a proposal (RFC 3.3). Type `string` becomes `uuid` on facts and inputs.
+- [ ] A reader sees only the identity chosen in its grant; `?identity=` on the resume is for the owner only (RFC 4.6).
+- [ ] A preference may refer to a document by identifier, not hold one (RFC 4.9).
+- [ ] No text of a record goes to a third party without the owner's consent; label lookups by identifier are allowed (RFC 10). Check the server's Wikidata and ESCO lookups.
+- [ ] Consent `subject`: a URL of terms or a Grant id (RFC 3.10).
+- [ ] The `proposal` consent has the grant as subject (RFC 4.10): the server records the grant id, not the grantee.
+- [ ] Identity and view ids are `uuid` (RFC 3.2, 3.7): binding schemas and the server.
+- [ ] `show.level` default true, `show.evidence` and `show.description` default false, all optional (RFC 3.7): already so in the binding; check the server.
+
 Fixes with no decision (contract gaps 14 to 19):
 
 - [ ] 14. `Preferences` schema: `unevaluatedProperties: false` on `Preferences`, or `additionalProperties` on the request body only.
@@ -40,6 +51,7 @@ Then:
 
 - [ ] Sync the contract (`scripts/sync-contract.sh`, then `make generate`); `api/SOURCE` names the new commit.
 - [ ] Failing tests first, from the RFC, for each rule below; then the code. Tests and builds in Docker.
+- [ ] `author` stored as a UUID (owner: the person; proposal: the grant); the server stops accepting free text.
 - [ ] Rules from the contract gaps (items 1 to 11):
   - labels of ESCO and Wikidata URIs on facts, in the owner's `languages` first;
   - the owner creates facts with status accepted;
