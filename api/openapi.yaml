@@ -14,6 +14,11 @@ info:
     The owner can edit any fact. A wrong fact is corrected by editing it; a change over time, such as a new level,
     is recorded as a new practice.
 
+    A grant gives a grantee access to views, to the proposal of facts, or both. A grantee creates only facts
+    listed in the `propose` of its grant; they are created proposed. A grant never lets its grantee change a view,
+    a grant, a consent, an identity or a preference. A grantee reads nothing back beyond view facts and the resume
+    of its views; the response to a create call is its only sight of a fact it proposed.
+
     Responses are JSON-LD; the context is `/contexts/curriculum.jsonld`. JSON clients can
     ignore fields starting with `@`.
 
@@ -32,8 +37,14 @@ servers:
 x-actions-format: |
   Each `x-actions` entry is rendered in responses as a schema.org Action in `potentialAction`:
   `type` → `@type`, `name` → `name`, `method` → `target.httpMethod`, `target` → `target.urlTemplate`
-  (`@id` means the resource itself), `body` → `object`.
+  (`@id` means the resource itself), `body` → `object`, `contentType` → `target.contentType`.
   `when` is the condition for the action to appear; without it, the action always appears.
+  A response lists only the actions available to the caller: an action whose `when` does not hold,
+  or that the caller's credential does not allow, is left out.
+
+  Two members describe the call for code generators and are not rendered: `input`, the schema of the request body
+  (given with `contentType` on POST, PUT and PATCH), and `header`, a request header the call requires
+  (`If-Match`: the `ETag` of the representation being replaced).
 
 tags:
   - name: entry
@@ -57,6 +68,7 @@ paths:
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/Entry"}
+        "401": {$ref: "#/components/responses/Problem"}
 
   /server:
     get:
@@ -70,6 +82,8 @@ paths:
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/Server"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
 
   /persons/{personId}:
     parameters:
@@ -84,6 +98,8 @@ paths:
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/Person"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
 
   /persons/{personId}/occupations:
@@ -103,10 +119,15 @@ paths:
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/OccupationList"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
     post:
       tags: [facts]
       summary: Create an occupation held, status proposed
+      description: The owner may set status accepted. A grantee needs a grant whose `propose` lists occupations held; otherwise 404. The access log records the proposal
       operationId: createOccupation
+      security: [{}, {readerToken: []}]
       requestBody:
         required: true
         content:
@@ -121,6 +142,9 @@ paths:
             application/ld+json:
               schema: {$ref: "#/components/schemas/OccupationHeld"}
         "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
+        "413": {$ref: "#/components/responses/Problem"}
 
   /occupations/{factId}:
     parameters:
@@ -137,11 +161,15 @@ paths:
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/OccupationHeld"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
     patch:
       tags: [facts]
-      summary: Edit an occupation, accept or reject it
+      summary: Edit an occupation, accept or reject it. Owner only
       operationId: reviewOccupation
+      parameters:
+        - {$ref: "#/components/parameters/ifMatchOptional"}
       requestBody:
         required: true
         content:
@@ -153,14 +181,19 @@ paths:
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/OccupationHeld"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
         "409": {$ref: "#/components/responses/Problem"}
+        "412": {$ref: "#/components/responses/Problem"}
+        "413": {$ref: "#/components/responses/Problem"}
 
     delete:
       tags: [facts]
       summary: Delete an occupation held
-      description: If practices refer to it, the owner moves them to another occupation held or deletes them, in the same call; otherwise 409.
+      description: The owner, or the grantee whose grant authored it while it is proposed; the grant must be active, not expired, and still list occupations held (or all) in `propose`. If practices refer to it, the owner moves them to another occupation held or deletes them, in the same call; otherwise 409.
       operationId: deleteOccupation
+      security: [{}, {readerToken: []}]
       parameters:
         - name: practices
           in: query
@@ -168,10 +201,12 @@ paths:
           schema: {type: string, enum: [move, delete]}
         - name: to
           in: query
-          description: With practices=move, the occupation held they move to
-          schema: {type: string, format: uuid}
+          description: With practices=move, the occupation held they move to, by its @id or its UUID
+          schema: {$ref: "#/components/schemas/Reference"}
       responses:
         "204": {description: Deleted}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
         "409": {$ref: "#/components/responses/Problem"}
 
@@ -192,10 +227,15 @@ paths:
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/PracticeList"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
     post:
       tags: [facts]
       summary: Create a practice, status proposed
+      description: The owner may set status accepted. A grantee needs a grant whose `propose` lists practices; otherwise 404. The access log records the proposal
       operationId: createPractice
+      security: [{}, {readerToken: []}]
       requestBody:
         required: true
         content:
@@ -210,6 +250,9 @@ paths:
             application/ld+json:
               schema: {$ref: "#/components/schemas/Practice"}
         "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
+        "413": {$ref: "#/components/responses/Problem"}
 
   /practices/{factId}:
     parameters:
@@ -226,11 +269,15 @@ paths:
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/Practice"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
     patch:
       tags: [facts]
-      summary: Edit a practice, accept or reject it
+      summary: Edit a practice, accept or reject it. Owner only
       operationId: reviewPractice
+      parameters:
+        - {$ref: "#/components/parameters/ifMatchOptional"}
       requestBody:
         required: true
         content:
@@ -242,15 +289,23 @@ paths:
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/Practice"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
         "409": {$ref: "#/components/responses/Problem"}
+        "412": {$ref: "#/components/responses/Problem"}
+        "413": {$ref: "#/components/responses/Problem"}
 
     delete:
       tags: [facts]
       summary: Delete a practice
+      description: The owner, or the grantee whose grant authored it while it is proposed; the grant must be active, not expired, and still list practices (or all) in `propose`
       operationId: deletePractice
+      security: [{}, {readerToken: []}]
       responses:
         "204": {description: Deleted}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
 
   /persons/{personId}/identities:
@@ -266,6 +321,9 @@ paths:
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/IdentityList"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
     post:
       tags: [identities]
       summary: Add an identity, e.g. the name and contact on a CV
@@ -284,6 +342,9 @@ paths:
             application/ld+json:
               schema: {$ref: "#/components/schemas/Identity"}
         "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
+        "413": {$ref: "#/components/responses/Problem"}
 
   /persons/{personId}/identities/{identityId}:
     parameters:
@@ -299,6 +360,8 @@ paths:
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/Identity"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
 
   /persons/{personId}/preferences:
@@ -317,11 +380,15 @@ paths:
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/Preferences"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
     patch:
       tags: [preferences]
       summary: Change preferences; a null value removes one
       operationId: changePreferences
+      parameters:
+        - {$ref: "#/components/parameters/ifMatchOptional"}
       requestBody:
         required: true
         content:
@@ -334,7 +401,9 @@ paths:
             application/ld+json:
               schema: {$ref: "#/components/schemas/Preferences"}
         "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "412": {$ref: "#/components/responses/Problem"}
         "413": {$ref: "#/components/responses/Problem"}
 
   /persons/{personId}/consents:
@@ -350,6 +419,9 @@ paths:
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/ConsentList"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
     post:
       tags: [consents]
       summary: Give a consent, for one subject or by default for a whole kind. Grants record their own
@@ -368,6 +440,9 @@ paths:
             application/ld+json:
               schema: {$ref: "#/components/schemas/Consent"}
         "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
+        "413": {$ref: "#/components/responses/Problem"}
 
   /consents/{consentId}:
     parameters:
@@ -382,10 +457,13 @@ paths:
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/Consent"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
     delete:
       tags: [consents]
       summary: Withdraw a consent. It stays listed, with the date it was withdrawn
+      description: Withdrawing a consent that a grant recorded also revokes the grant
       operationId: withdrawConsent
       responses:
         "200":
@@ -393,6 +471,8 @@ paths:
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/Consent"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
         "409": {$ref: "#/components/responses/Problem"}
 
@@ -409,6 +489,9 @@ paths:
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/ViewList"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
     post:
       tags: [views]
       summary: Create a view
@@ -427,6 +510,9 @@ paths:
             application/ld+json:
               schema: {$ref: "#/components/schemas/View"}
         "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
+        "413": {$ref: "#/components/responses/Problem"}
 
   /views/{viewId}:
     parameters:
@@ -443,6 +529,8 @@ paths:
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/View"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
     put:
       tags: [views]
@@ -462,8 +550,11 @@ paths:
             application/ld+json:
               schema: {$ref: "#/components/schemas/View"}
         "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
         "412": {$ref: "#/components/responses/Problem"}
+        "413": {$ref: "#/components/responses/Problem"}
+        "428": {$ref: "#/components/responses/Problem"}
 
   /views/{viewId}/facts:
     parameters:
@@ -471,7 +562,7 @@ paths:
     get:
       tags: [views]
       summary: Facts selected by the view, with its fields only
-      description: The owner reads it without a grant; a reader, under an active grant that has not expired. Each read under a grant is logged
+      description: The owner reads it without a grant; a reader, under an active grant that has not expired and lists this view, otherwise 404. Each read under a grant is logged
       operationId: getViewFacts
       security: [{}, {readerToken: []}]
       parameters:
@@ -488,6 +579,8 @@ paths:
               schema: {$ref: "#/components/schemas/ViewFacts"}
         "304":
           description: Not modified
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
 
   /views/{viewId}/resume:
@@ -498,12 +591,12 @@ paths:
       summary: Facts selected by the view, as a JSON Resume document
       operationId: getViewResume
       security: [{}, {readerToken: []}]
+      description: Under a grant, the identity is the one chosen in the grant; a reader that sends `identity` gets 400. Only the owner chooses another identity
       parameters:
         - name: identity
           in: query
-          required: true
-          description: The identity whose name and contact go on the CV
-          schema: {type: string, format: uuid}
+          description: Owner only. The identity whose name and contact go on the CV, by its @id or its UUID
+          schema: {$ref: "#/components/schemas/Reference"}
       responses:
         "200":
           description: A JSON Resume document; render it with any JSON Resume theme
@@ -514,25 +607,30 @@ paths:
               schema:
                 description: JSON Resume schema, https://jsonresume.org/schema
                 type: object
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
 
-  /views/{viewId}/grants:
+  /persons/{personId}/grants:
     parameters:
-      - {$ref: "#/components/parameters/viewId"}
+      - {$ref: "#/components/parameters/personId"}
     get:
       tags: [grants]
-      summary: Who may read this view
+      summary: Grants given, revoked ones included
       operationId: listGrants
       responses:
         "200":
-          description: Grants, revoked ones included
+          description: Grants
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/GrantList"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
     post:
       tags: [grants]
-      summary: Give a reader access to this view. Records the owner's consent (kind grant)
+      summary: Give a grantee access to views, the right to propose facts, or both. Records the owner's consents
+      description: With `views`, records a consent of kind grant; with `propose`, one of kind proposal; the grant is the subject of each. At least one of `views` and `propose`
       operationId: createGrant
       requestBody:
         required: true
@@ -548,7 +646,50 @@ paths:
             application/ld+json:
               schema: {$ref: "#/components/schemas/GrantCreated"}
         "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "413": {$ref: "#/components/responses/Problem"}
+        "501": {$ref: "#/components/responses/Problem"}
+
+  /views/{viewId}/grants:
+    parameters:
+      - {$ref: "#/components/parameters/viewId"}
+    get:
+      tags: [grants]
+      summary: Who may read this view
+      operationId: listViewGrants
+      responses:
+        "200":
+          description: Grants that list this view, revoked ones included
+          content:
+            application/ld+json:
+              schema: {$ref: "#/components/schemas/GrantList"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
+    post:
+      tags: [grants]
+      summary: Give a reader access to this view. Same grant as the person-level call, with `views` defaulting to this view
+      description: Shortcut for POST /persons/{personId}/grants. Records the owner's consents the same way
+      operationId: createViewGrant
+      requestBody:
+        required: true
+        content:
+          application/ld+json:
+            schema: {$ref: "#/components/schemas/GrantInput"}
+      responses:
+        "201":
+          description: Created. With method bearer, the token is in this response only
+          headers:
+            Location: {$ref: "#/components/headers/Location"}
+          content:
+            application/ld+json:
+              schema: {$ref: "#/components/schemas/GrantCreated"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
+        "413": {$ref: "#/components/responses/Problem"}
+        "501": {$ref: "#/components/responses/Problem"}
 
   /grants/{grantId}:
     parameters:
@@ -563,11 +704,15 @@ paths:
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/Grant"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
     patch:
       tags: [grants]
-      summary: Revoke a grant, or change when it expires. Revoking is final and withdraws its consent
+      summary: Revoke a grant, or change when it expires. Revoking is final and withdraws its consents
       operationId: changeGrant
+      parameters:
+        - {$ref: "#/components/parameters/ifMatchOptional"}
       requestBody:
         required: true
         content:
@@ -580,22 +725,27 @@ paths:
             application/ld+json:
               schema: {$ref: "#/components/schemas/Grant"}
         "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
         "409": {$ref: "#/components/responses/Problem"}
+        "412": {$ref: "#/components/responses/Problem"}
+        "413": {$ref: "#/components/responses/Problem"}
 
   /grants/{grantId}/access-log:
     parameters:
       - {$ref: "#/components/parameters/grantId"}
     get:
       tags: [grants]
-      summary: When the reader read the view through this grant
+      summary: What the grantee did through this grant, views read and facts proposed
       operationId: getAccessLog
       responses:
         "200":
-          description: Reads, most recent first
+          description: Entries, most recent first
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/AccessLog"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
 
   /reference/skills:
@@ -612,6 +762,8 @@ paths:
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/SkillCandidateList"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
 
   /reference/concepts:
     get:
@@ -627,6 +779,8 @@ paths:
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/ConceptCandidateList"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
 
 components:
   parameters:
@@ -664,6 +818,12 @@ components:
       name: If-Match
       in: header
       required: true
+      description: The ETag of the representation being replaced
+      schema: {type: string}
+    ifMatchOptional:
+      name: If-Match
+      in: header
+      description: The ETag of the representation being changed; if it no longer matches, 412
       schema: {type: string}
     ifNoneMatch:
       name: If-None-Match
@@ -682,7 +842,7 @@ components:
 
   securitySchemes:
     readerToken:
-      description: A grant with auth method bearer. A grant with method socket needs no header; the server reads the calling user from the socket
+      description: The credential of a grantee, under a grant with auth method bearer. A grant with method socket needs no header; the server reads the calling user from the socket
       type: http
       scheme: bearer
 
@@ -701,6 +861,11 @@ components:
     Uri:
       type: string
       format: uri
+
+    Reference:
+      description: A resource named by its @id (a URI reference) or by its bare UUID
+      type: string
+      minLength: 1
 
     PartialDate:
       description: A date at the precision its source gives, year, year and month, or full date (YYYY, YYYY-MM, YYYY-MM-DD). It stands for the whole year or month it names.
@@ -756,6 +921,7 @@ components:
         - {type: ViewAction, name: This server, method: GET, target: /server}
         - {type: SearchAction, name: Review proposed practices, method: GET, target: "/persons/{personId}/practices?status=proposed"}
         - {type: SearchAction, name: Review proposed occupations, method: GET, target: "/persons/{personId}/occupations?status=proposed"}
+        - {type: ViewAction, name: My grants, method: GET, target: "/persons/{personId}/grants"}
         - {type: ViewAction, name: My views, method: GET, target: "/persons/{personId}/views"}
         - {type: ViewAction, name: My identities, method: GET, target: "/persons/{personId}/identities"}
         - {type: ViewAction, name: My preferences, method: GET, target: "/persons/{personId}/preferences"}
@@ -782,7 +948,7 @@ components:
               type: object
               required: [kind]
               properties:
-                kind: {type: string, enum: [docker-volume, path]}
+                kind: {type: string, enum: [docker-volume, path, memory], description: "memory: records are lost when the server stops"}
                 volume: {type: [string, "null"], description: "docker-volume: the volume name"}
                 project: {type: [string, "null"], description: "docker-volume: the compose project name"}
                 path: {type: [string, "null"], description: "path: the data directory"}
@@ -793,6 +959,7 @@ components:
         - {type: ViewAction, name: Practices, method: GET, target: "/persons/{personId}/practices"}
         - {type: ViewAction, name: Identities, method: GET, target: "/persons/{personId}/identities"}
         - {type: ViewAction, name: Views, method: GET, target: "/persons/{personId}/views"}
+        - {type: ViewAction, name: Grants, method: GET, target: "/persons/{personId}/grants"}
         - {type: ViewAction, name: Preferences, method: GET, target: "/persons/{personId}/preferences"}
         - {type: ViewAction, name: Consents, method: GET, target: "/persons/{personId}/consents"}
       allOf:
@@ -822,7 +989,10 @@ components:
       type: object
       required: [author, recorded, status, completion]
       properties:
-        author: {type: string}
+        author:
+          description: Who states the fact, a UUID. The person, for the owner; the grant, for a proposal
+          type: string
+          format: uuid
         recorded: {type: string, format: date-time}
         status: {$ref: "#/components/schemas/Status"}
         completion:
@@ -844,7 +1014,7 @@ components:
       required: [label, kind, from]
       properties:
         status:
-          description: Owner only; default proposed. Other authors always create proposed facts
+          description: Owner only; default proposed. A grantee always creates a proposed fact
           type: string
           enum: [proposed, accepted]
         occupation:
@@ -861,11 +1031,11 @@ components:
 
     OccupationHeld:
       x-actions:
-        - {type: UpdateAction, name: Edit this occupation, method: PATCH, target: "@id"}
-        - {type: AcceptAction, name: Accept this occupation, method: PATCH, target: "@id", body: {status: accepted}, when: status is not accepted}
-        - {type: RejectAction, name: Reject this occupation, method: PATCH, target: "@id", body: {status: rejected}, when: status is not rejected}
-        - {type: DeleteAction, name: Delete this occupation, method: DELETE, target: "@id{?practices,to}"}
-        - {type: CreateAction, name: Add a practice at this occupation, method: POST, target: "/persons/{personId}/practices", when: status is accepted}
+        - {type: UpdateAction, name: Edit this occupation, method: PATCH, target: "@id", contentType: application/merge-patch+json, input: OccupationReview, when: caller is the owner}
+        - {type: AcceptAction, name: Accept this occupation, method: PATCH, target: "@id", contentType: application/merge-patch+json, input: OccupationReview, body: {status: accepted}, when: caller is the owner and status is not accepted}
+        - {type: RejectAction, name: Reject this occupation, method: PATCH, target: "@id", contentType: application/merge-patch+json, input: OccupationReview, body: {status: rejected}, when: caller is the owner and status is not rejected}
+        - {type: DeleteAction, name: Delete this occupation, method: DELETE, target: "@id{?practices,to}", when: caller is the owner or the author of this occupation while it is proposed}
+        - {type: CreateAction, name: Add a practice at this occupation, method: POST, target: "/persons/{personId}/practices", contentType: application/ld+json, input: PracticeInput, when: status is accepted and the caller is the owner or holds a grant that proposes practices}
       allOf:
         - $ref: "#/components/schemas/Resource"
         - $ref: "#/components/schemas/OccupationHeldInput"
@@ -876,7 +1046,7 @@ components:
       required: [skill, concept, from]
       properties:
         status:
-          description: Owner only; default proposed. Other authors always create proposed facts
+          description: Owner only; default proposed. A grantee always creates a proposed fact
           type: string
           enum: [proposed, accepted]
         skill:
@@ -900,11 +1070,11 @@ components:
 
     Practice:
       x-actions:
-        - {type: UpdateAction, name: Correct this practice, method: PATCH, target: "@id"}
-        - {type: AcceptAction, name: Accept this practice, method: PATCH, target: "@id", body: {status: accepted}, when: status is not accepted and from is set}
-        - {type: RejectAction, name: Reject this practice, method: PATCH, target: "@id", body: {status: rejected}, when: status is not rejected}
-        - {type: DeleteAction, name: Delete this practice, method: DELETE, target: "@id"}
-        - {type: CreateAction, name: Record progress as a new practice, method: POST, target: "/persons/{personId}/practices", when: status is accepted}
+        - {type: UpdateAction, name: Correct this practice, method: PATCH, target: "@id", contentType: application/merge-patch+json, input: PracticeReview, when: caller is the owner}
+        - {type: AcceptAction, name: Accept this practice, method: PATCH, target: "@id", contentType: application/merge-patch+json, input: PracticeReview, body: {status: accepted}, when: caller is the owner and status is not accepted and from is set}
+        - {type: RejectAction, name: Reject this practice, method: PATCH, target: "@id", contentType: application/merge-patch+json, input: PracticeReview, body: {status: rejected}, when: caller is the owner and status is not rejected}
+        - {type: DeleteAction, name: Delete this practice, method: DELETE, target: "@id", when: caller is the owner or the author of this practice while it is proposed}
+        - {type: CreateAction, name: Record progress as a new practice, method: POST, target: "/persons/{personId}/practices", contentType: application/ld+json, input: PracticeInput, when: status is accepted and the caller is the owner or holds a grant that proposes practices}
       allOf:
         - $ref: "#/components/schemas/Resource"
         - $ref: "#/components/schemas/PracticeInput"
@@ -957,23 +1127,28 @@ components:
         - $ref: "#/components/schemas/Resource"
         - $ref: "#/components/schemas/IdentityInput"
 
+    PreferenceLanguages:
+      description: BCP 47 language tags, in the owner's order; labels are returned in these first
+      type: [array, "null"]
+      items: {type: string, minLength: 1}
+
     PreferencesInput:
-      description: Preferences of scope server. Merge patch; a null value removes a preference
+      description: Preferences of scope server. Merge patch; a null value removes a preference. A preference does not hold a document; it may refer to one by identifier
       type: object
       additionalProperties: false
       properties:
-        languages:
-          description: BCP 47 language tags, in the owner's order; labels are returned in these first
-          type: [array, "null"]
-          items: {type: string, minLength: 1}
+        languages: {$ref: "#/components/schemas/PreferenceLanguages"}
 
     Preferences:
       x-actions:
-        - {type: UpdateAction, name: Change my preferences, method: PATCH, target: "@id", contentType: application/merge-patch+json}
+        - {type: UpdateAction, name: Change my preferences, method: PATCH, target: "@id", contentType: application/merge-patch+json, input: PreferencesInput}
         - {type: ViewAction, name: Back to my record, method: GET, target: "/persons/{personId}"}
       allOf:
         - $ref: "#/components/schemas/Resource"
-        - $ref: "#/components/schemas/PreferencesInput"
+        - type: object
+          properties:
+            languages: {$ref: "#/components/schemas/PreferenceLanguages"}
+      unevaluatedProperties: false
 
     ConsentInput:
       type: object
@@ -984,7 +1159,7 @@ components:
           enum: [hosted-terms, proposal]
           description: Grants record their own consent (kind grant)
         subject:
-          description: A URL of terms, an author. Absent, agreement by default to the whole kind
+          description: A URL of terms. Absent, agreement by default to the whole kind
           type: [string, "null"]
 
     Consent:
@@ -996,13 +1171,15 @@ components:
           required: [kind, given]
           properties:
             kind: {type: string, enum: [hosted-terms, grant, proposal]}
-            subject: {type: [string, "null"]}
+            subject:
+              description: A URL of terms, or the UUID of the grant that recorded the consent. Absent, agreement by default to the whole kind
+              type: [string, "null"]
             given: {type: string, format: date-time}
             withdrawn: {type: [string, "null"], format: date-time}
 
     ConsentList:
       x-actions:
-        - {type: CreateAction, name: Give a consent, method: POST, target: "/persons/{personId}/consents"}
+        - {type: CreateAction, name: Give a consent, method: POST, target: "/persons/{personId}/consents", contentType: application/ld+json, input: ConsentInput}
       allOf:
         - $ref: "#/components/schemas/Resource"
         - type: object
@@ -1055,9 +1232,9 @@ components:
       x-actions:
         - {type: ViewAction, name: See the facts this view shows, method: GET, target: "/views/{viewId}/facts"}
         - {type: ViewAction, name: Export as a CV (JSON Resume), method: GET, target: "/views/{viewId}/resume{?identity}"}
-        - {type: UpdateAction, name: Edit this view, method: PUT, target: "@id", header: If-Match}
-        - {type: ViewAction, name: Who reads this view, method: GET, target: "@id/grants"}
-        - {type: CreateAction, name: Share this view, method: POST, target: "@id/grants"}
+        - {type: UpdateAction, name: Edit this view, method: PUT, target: "@id", header: If-Match, contentType: application/ld+json, input: ViewInput, when: caller is the owner}
+        - {type: ViewAction, name: Who reads this view, method: GET, target: "@id/grants", when: caller is the owner}
+        - {type: CreateAction, name: Share this view, method: POST, target: "@id/grants", contentType: application/ld+json, input: GrantInput, when: caller is the owner}
       allOf:
         - $ref: "#/components/schemas/Resource"
         - $ref: "#/components/schemas/ViewInput"
@@ -1079,7 +1256,7 @@ components:
               items: {$ref: "#/components/schemas/Practice"}
 
     GrantAuth:
-      description: How the reader authenticates (ADR-0013)
+      description: How the grantee authenticates (ADR-0013)
       oneOf:
         - type: object
           description: A local user calling on the socket, as the system reports it
@@ -1093,20 +1270,42 @@ components:
           properties:
             method: {const: bearer}
         - type: object
-          description: OpenID Connect; parameters to define
-          required: [method]
+          description: OpenID Connect; the grantee is the subject known to the issuer
+          required: [method, issuer, subject]
           properties:
             method: {const: oidc}
+            issuer: {$ref: "#/components/schemas/Uri"}
+            subject: {type: string, minLength: 1}
+
+    ProposableResource:
+      description: A kind of fact a grantee may propose
+      type: string
+      enum: [occupation-held, practice]
 
     GrantInput:
+      description: At least one of `views` and `propose` (RFC 3.8); a grant with neither is refused with 400
       type: object
-      required: [reader, auth]
+      required: [grantee, auth]
       properties:
-        reader: {type: string, minLength: 1, description: "A person, an organisation or a system, e.g. Michaela, ACME HR"}
+        views:
+          description: The views the grantee reads, by @id or UUID. Absent, no read access
+          type: [array, "null"]
+          items: {$ref: "#/components/schemas/Reference"}
+          minItems: 1
+          uniqueItems: true
+        propose:
+          description: What the grantee may propose, `all` or a list of kinds of fact. Absent, nothing
+          oneOf:
+            - {type: string, enum: [all]}
+            - type: array
+              items: {$ref: "#/components/schemas/ProposableResource"}
+              minItems: 1
+              uniqueItems: true
+            - {type: "null"}
+        grantee: {type: string, minLength: 1, description: "A person, an organisation or a system, e.g. Michaela, ACME HR"}
         identity:
-          description: The identity the person presents to this reader
-          type: [string, "null"]
-          format: uuid
+          description: The identity the person presents to this reader, by @id or UUID. The reader sees no other
+          oneOf: [{$ref: "#/components/schemas/Reference"}, {type: "null"}]
         expires: {type: [string, "null"], format: date-time}
         auth: {$ref: "#/components/schemas/GrantAuth"}
 
@@ -1121,20 +1320,19 @@ components:
     Grant:
       x-actions:
         - {type: ViewAction, name: When it was read, method: GET, target: "@id/access-log"}
-        - {type: UpdateAction, name: Revoke, method: PATCH, target: "@id", body: {status: revoked}, when: status is active}
-        - {type: ViewAction, name: The view, method: GET, target: "/views/{viewId}"}
+        - {type: UpdateAction, name: Revoke, method: PATCH, target: "@id", contentType: application/merge-patch+json, input: GrantChange, body: {status: revoked}, when: status is active}
       allOf:
         - $ref: "#/components/schemas/Resource"
         - $ref: "#/components/schemas/GrantInput"
         - type: object
-          required: [view, status, consent]
+          required: [status, consents]
           properties:
-            view: {type: string, format: uri-reference}
             status: {type: string, enum: [active, revoked]}
-            consent:
-              description: The consent this grant recorded
-              type: string
-              format: uri-reference
+            consents:
+              description: The consents this grant recorded, kind grant if it has views, kind proposal if it proposes
+              type: array
+              items: {type: string, format: uri-reference}
+              minItems: 1
 
     GrantCreated:
       allOf:
@@ -1142,12 +1340,12 @@ components:
         - type: object
           properties:
             token:
-              description: "Method bearer: the token to give the reader. Not returned again"
+              description: "Method bearer: the token to give the grantee. Not returned again"
               type: string
 
     GrantList:
       x-actions:
-        - {type: CreateAction, name: Share this view, method: POST, target: "/views/{viewId}/grants"}
+        - {type: CreateAction, name: Give access, method: POST, target: "/persons/{personId}/grants", contentType: application/ld+json, input: GrantInput}
       allOf:
         - $ref: "#/components/schemas/Resource"
         - type: object
@@ -1165,9 +1363,21 @@ components:
               type: array
               items:
                 type: object
-                required: [at]
+                required: [at, act]
                 properties:
                   at: {type: string, format: date-time}
+                  act:
+                    description: "read: the grantee read a view. proposal: the grantee proposed a fact"
+                    type: string
+                    enum: [read, proposal]
+                  view:
+                    description: With act read, the view read
+                    type: string
+                    format: uri-reference
+                  resource:
+                    description: With act proposal, the fact proposed
+                    type: string
+                    format: uri-reference
 
     Candidate:
       type: object
@@ -1181,7 +1391,8 @@ components:
 
     OccupationList:
       x-actions:
-        - {type: CreateAction, name: Add an occupation, method: POST, target: "/persons/{personId}/occupations"}
+        - {type: CreateAction, name: Add an occupation, method: POST, target: "/persons/{personId}/occupations", contentType: application/ld+json, input: OccupationHeldInput, when: caller is the owner or holds a grant that proposes occupations held}
+        - {type: SearchAction, name: Filter by status, method: GET, target: "/persons/{personId}/occupations{?status,recordedFrom,recordedTo}"}
       allOf:
         - $ref: "#/components/schemas/Resource"
         - type: object
@@ -1189,8 +1400,8 @@ components:
             items: {type: array, items: {$ref: "#/components/schemas/OccupationHeld"}}
     PracticeList:
       x-actions:
-        - {type: CreateAction, name: Add a practice, method: POST, target: "/persons/{personId}/practices"}
-        - {type: SearchAction, name: Filter by status, method: GET, target: "/persons/{personId}/practices{?status}"}
+        - {type: CreateAction, name: Add a practice, method: POST, target: "/persons/{personId}/practices", contentType: application/ld+json, input: PracticeInput, when: caller is the owner or holds a grant that proposes practices}
+        - {type: SearchAction, name: Filter by status, method: GET, target: "/persons/{personId}/practices{?status,recordedFrom,recordedTo}"}
       allOf:
         - $ref: "#/components/schemas/Resource"
         - type: object
@@ -1198,7 +1409,7 @@ components:
             items: {type: array, items: {$ref: "#/components/schemas/Practice"}}
     IdentityList:
       x-actions:
-        - {type: CreateAction, name: Add an identity, method: POST, target: "/persons/{personId}/identities"}
+        - {type: CreateAction, name: Add an identity, method: POST, target: "/persons/{personId}/identities", contentType: application/ld+json, input: IdentityInput}
       allOf:
         - $ref: "#/components/schemas/Resource"
         - type: object
@@ -1206,7 +1417,7 @@ components:
             items: {type: array, items: {$ref: "#/components/schemas/Identity"}}
     ViewList:
       x-actions:
-        - {type: CreateAction, name: Write a view, method: POST, target: "/persons/{personId}/views"}
+        - {type: CreateAction, name: Write a view, method: POST, target: "/persons/{personId}/views", contentType: application/ld+json, input: ViewInput}
       allOf:
         - $ref: "#/components/schemas/Resource"
         - type: object
