@@ -7,3 +7,4 @@
 - Web UI state between steps: server state (the task at its own URL, with HTMX) or client state (a framework with a store such as Redux, saved in the browser session). The import keeps its steps on the server; revisit if a screen needs state the server does not hold.
 - Development image: a Docker image kept locally with the design and build tools installed (Go, oapi-codegen, a YAML and OpenAPI validator), so that checking the contract does not download and install them on every run.
 - Where the data goes: the UI shows what each plugin does and whether it runs on the local system. Before data leaves the local system, e.g. to an external language model provider, the person is told where it goes and agrees; without agreement, nothing is sent.
+- JS client of the API: a reusable library, MIT, that the web UI uses. Spike of the data view: [task](.tasks/20261109-spike-ui-grid.md).

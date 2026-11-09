@@ -5,6 +5,7 @@ Functional design, data first.
 | Document | Holds |
 |---|---|
 | [personas.md](personas.md) | who uses the system |
+| [guide.md](guide.md) | design guide of the web UI |
 | [user-stories/](user-stories/README.md) | catalogue, data in/out, detailed stories |
 | [data-model.md](data-model.md) | objects, facts and dimensions |
 | [functions.md](functions.md) | functions, traced to stories |
