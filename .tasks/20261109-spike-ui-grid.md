@@ -5,7 +5,7 @@
 - Tool: Claude Code
 - Status: Closed (dead end; findings kept)
 - Asked by: owner
-- Code: `~/code/tabellion-core`, branch `spike/ui-grid`, worktree `~/code/tabellion-core-wt/spike-ui`, from `6b0fdf3`. Nothing is committed: the spike lives in `spike/` and `internal/spikeui/`, plus edits to `internal/http/handler.go` and `internal/http/server.go`.
+- Code: `~/code/tabellion-core`, branch `spike/ui-grid`, worktree `~/code/tabellion-spikes/ui-grid`, from `6b0fdf3`, committed as `feb7c70`. The spike lives in `spike/` and `internal/spikeui/`, plus edits to `internal/http/handler.go` and `internal/http/server.go`.
 - Source: mockups `Tabelio-UI-2-tables.png` and `Tabelio-UI-3-Home.png`; ADR-0039 (Lit data grid); the owner's CV data, read at run time only.
 
 ## Goal

@@ -3,7 +3,7 @@
 - Date: 2026-10-31
 - Model: Claude Opus 5.5 (claude-opus-5-5)
 - Tool: Claude Code
-- Status: Open, not started
+- Status: Closed, 2026-11-09: dropped by the owner. ADR-0038 moved text-to-facts to the user level (clients and agents); the embeddings part was measured in `~/code/tabellion-spikes/embeddings`.
 - For: [ADR-0037 default AI services](../docs/adr/reversed/ADR-0037-default-ai-services.md), proposed
 - Kind: research, throwaway code in `spikes/`, run in Docker
 

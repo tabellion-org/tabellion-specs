@@ -5,7 +5,7 @@
 - Tool: Claude Code
 - Status: Open
 - Asked by: owner
-- Source: notes from the prototype agents in `~/code/tabellion-blackboard/orchestrator/`, and the CV spike (`~/code/tabellion-spike-cv/SPIKE_RESULTS.md`)
+- Source: notes from the prototype agents in `~/code/tabellion-blackboard/orchestrator/`, and the CV spike (`~/code/tabellion-spikes/spike-cv/SPIKE_RESULTS.md`)
 - Spec: `docs/RFC.md`, `api/openapi.yaml` at commit `61ceb6b`
 
 The RFC and `openapi.yaml` disagree in several places, and the RFC is silent in others. Each item names the section, the gap and a recommendation. Every gap was checked against the spec text on 2026-11-04.
@@ -39,17 +39,17 @@ The RFC and `openapi.yaml` disagree in several places, and the RFC is silent in 
 
 - [ ] 22. Write grants (3.8, 4.6, 4.10). Owner: a grant gives read access through a view AND/OR write access to resources (not XOR). A write grant is allowed on all resources or a subset. Use: an agent imports a CV by proposing facts, under a grant the person gives. Today a grant requires a view and only reads; an author other than the owner has no credential.
   - [x] RFC: grantee; grant with `views` (one or more) and `propose` (`all`, or occupation held, practice), at least one; proposals checked, logged and consented (`proposal`, grantee as subject); a grant never changes views, grants, consents, identities or preferences.
-  - [ ] Binding: `GrantInput` and `Grant` (`views`, `propose`, `grantee`), access log entries, OIDC `issuer` and `subject`, author credentials for proposals.
-  - [ ] Open: identities have no status, so they cannot be proposed.
+  - [x] Binding: `GrantInput` and `Grant` (`views`, `propose`, `grantee`), access log entries, OIDC `issuer` and `subject`, author credentials for proposals.
+  - [x] Open: identities have no status, so they cannot be proposed. Closed: RFC 4.6 makes identities owner-only; a grantee never changes an identity.
 
 ## Binding fixes, no decision
 
-- [ ] 14. The `Preferences` schema rejects the server's own responses: `additionalProperties: false` on `PreferencesInput` inside an `allOf`. Fix: `unevaluatedProperties: false` on `Preferences`, or `additionalProperties` on the request body only.
-- [ ] 15. Statuses returned but not listed: 400 (invalid change, bad query, path id that is not a UUID), 401 (TCP without credentials, reader without a valid grant), 403 (foreign `Origin`), 404 (unknown person under `/persons/{personId}`, `GET /server` for a reader), 412 (`If-Match`), 413 (body over 1 MiB), 415 (content types in Section 9), 421 (`Host`), 428 (`PUT` view without `If-Match`), 501 (oidc grants, no reference configured).
-- [ ] 16. Filter by recording time: no action carries `recordedFrom` and `recordedTo`, and `OccupationList` has no filter action. Fix: a SearchAction `{?status,recordedFrom,recordedTo}` on `OccupationList` and `PracticeList`.
-- [ ] 17. Some parameters accept a UUID only, while resources expose only an `@id`: occupation `to` on delete, resume `identity`, `GrantInput.identity`. Fix: accept the `@id` as well.
-- [ ] 18. `Server.storage.kind`: add `memory` (records are lost when the server stops).
-- [ ] 19. `x-actions-format`: say that the actions listed are the ones available to the caller. Map `header: If-Match`. Consider `result: {"@type": …}` (schema.org `Action.result`).
+- [x] 14. The `Preferences` schema rejects the server's own responses: `additionalProperties: false` on `PreferencesInput` inside an `allOf`. Fix: `unevaluatedProperties: false` on `Preferences`, or `additionalProperties` on the request body only.
+- [x] 15. Statuses returned but not listed: 400 (invalid change, bad query, path id that is not a UUID), 401 (TCP without credentials, reader without a valid grant), 403 (foreign `Origin`), 404 (unknown person under `/persons/{personId}`, `GET /server` for a reader), 412 (`If-Match`), 413 (body over 1 MiB), 415 (content types in Section 9), 421 (`Host`), 428 (`PUT` view without `If-Match`), 501 (oidc grants, no reference configured). Done except 403, 415 and 421, which wait for the owner's decision on the browser rule.
+- [x] 16. Filter by recording time: no action carries `recordedFrom` and `recordedTo`, and `OccupationList` has no filter action. Fix: a SearchAction `{?status,recordedFrom,recordedTo}` on `OccupationList` and `PracticeList`.
+- [x] 17. Some parameters accept a UUID only, while resources expose only an `@id`: occupation `to` on delete, resume `identity`, `GrantInput.identity`. Fix: accept the `@id` as well.
+- [x] 18. `Server.storage.kind`: add `memory` (records are lost when the server stops).
+- [x] 19. `x-actions-format`: say that the actions listed are the ones available to the caller. Map `header: If-Match`. Consider `result: {"@type": …}` (schema.org `Action.result`).
 - [ ] 20. `PracticeInput` lists `from` as required and nullable: a client sends `from: null` on a proposed practice without a period. Matches 3.5; no change unless the owner prefers the member optional.
 - [ ] 21. `ViewFacts` has no `Last-Modified`, because facts carry no modification time. No change.
 
@@ -62,6 +62,6 @@ The RFC and `openapi.yaml` disagree in several places, and the RFC is silent in 
 
 - [x] Owner answers items 6 to 11: recommendations kept, except 9 (see item). Items 12 and 13 open.
 - [x] Items 1 to 11 applied to `docs/RFC.md` and `api/openapi.yaml`; OpenAPI validated.
-- [ ] Draft items 14 to 19 in `docs/RFC.md` and `api/openapi.yaml`; validate the OpenAPI file; one commit for review.
+- [x] Draft items 14 to 19 in `docs/RFC.md` and `api/openapi.yaml`; validate the OpenAPI file; one commit for review.
 - [x] `CHANGELOG.md` updated for items 1 to 11.
 - [ ] Send the contract changes to the prototype agents.
