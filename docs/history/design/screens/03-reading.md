@@ -1,7 +1,7 @@
 # Screen 3: Confirm and read the CV
 
 - Status: Draft; wording to iron out
-- Session: [mvp-session.md](../mvp-session.md), step 2; story [US-01](../user-stories/US-01-import-cv.md)
+- Session: [mvp-session.md](../mvp-session.md), step 2; story [US-01](../../../design/user-stories/US-01-import-cv.md)
 - Found by playing Anne's first visit, the interface answering as a person
 
 The import task, at its confirm stage, then at its find stage. Each stage is the task, rendered at its own URL.

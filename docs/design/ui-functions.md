@@ -2,7 +2,7 @@
 
 - Status: Draft
 - Stories: US-01, US-08, US-09
-- Contract: [api/openapi.yaml](../../api/openapi.yaml); session: [mvp-session.md](mvp-session.md)
+- Contract: [api/openapi.yaml](../../api/openapi.yaml); session: [mvp-session.md](../history/design/mvp-session.md)
 
 The web UI is a client of the HTTP API (ADR-0016). What a person can do is decided by the server: the UI shows the actions each response carries. The UI has functions of its own only where the server cannot act: access, presentation, sequences of actions, language.
 

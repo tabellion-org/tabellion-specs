@@ -21,4 +21,4 @@ Test records, each with the document it comes from. The facts are written first;
 ## Uses
 
 - Extraction: the import of `cv.txt` is compared with the facts and their excerpts.
-- End-to-end: the MVP session ([mvp-session.md](../docs/design/mvp-session.md)) replayed on Anne's data; the view gives the expected facts.
+- End-to-end: the MVP session ([mvp-session.md](../docs/history/design/mvp-session.md)) replayed on Anne's data; the view gives the expected facts.

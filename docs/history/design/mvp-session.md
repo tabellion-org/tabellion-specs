@@ -2,7 +2,7 @@
 
 - Status: Draft
 - Stories: US-01 import from a CV, US-08 new CV filtered for an offer
-- Contract: [api/openapi.yaml](../../api/openapi.yaml)
+- Contract: [api/openapi.yaml](../../../api/openapi.yaml)
 
 Anne's first session, step by step: her action in the web UI, the request it makes, the components called, what is stored.
 
@@ -159,7 +159,7 @@ curl "$API/views/5b7a…/resume?identity=e2d4…" -o resume.json
 
 | Part | Decision |
 |---|---|
-| Contract | [api/openapi.yaml](../../api/openapi.yaml): entry point, imports and tasks, occupations, practices, identities, views, resume, reference lookups |
+| Contract | [api/openapi.yaml](../../../api/openapi.yaml): entry point, imports and tasks, occupations, practices, identities, views, resume, reference lookups |
 | Server | Go (ADR-0014); one person per server, started on first call, exits when idle (ADR-0012) |
 | Authentication | Unix socket for the command line; one-time token swapped for a session cookie for the web UI (ADR-0016) |
 | Facts | proposed, accepted, rejected; the owner corrects any fact by editing it, progress is a new practice; deleting allowed (ADR-0008); completion computed from the fields; author is the import task |
@@ -172,7 +172,7 @@ curl "$API/views/5b7a…/resume?identity=e2d4…" -o resume.json
 
 1. Go HTTP stack: ADR-0023, accepted.
 2. Store engine: `ncruces/go-sqlite3` (ADR-0022); encryption, vector search, start time and size to check.
-3. Test data: [testdata/anne](../../testdata/anne/), the facts first, then the CV written from them. Open points in [testdata/README.md](../../testdata/README.md).
+3. Test data: [testdata/anne](../../../testdata/anne/), the facts first, then the CV written from them. Open points in [testdata/README.md](../../../testdata/README.md).
 4. Frontend framework: ADR-0021, accepted.
 
 At development time: the term matching model, a small local language model tested on the test data, in the `model` plugin; other providers as other plugins; then an ADR.

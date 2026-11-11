@@ -60,7 +60,7 @@ All notable changes to this project are documented here. Versions follow [Semant
 - Review screen wireframe removed; screen 04 covers the review.
 - Leave out a term an import did not match: `DELETE /tasks/{taskId}/terms/{termId}` (specification 4.7).
 - Licence texts in `licences/`: AGPL-3.0, Apache-2.0, CC BY 4.0 (ADR-0025).
-- Specification: CV extraction and CV rendering move out to the CV adapter contracts (`docs/design/cv-adapter.md`); term matching, on text, becomes 7.2.
+- Specification: CV extraction and CV rendering move out to the CV adapter contracts (`docs/history/design/cv-adapter.md`); term matching, on text, becomes 7.2.
 - Delete a fact: `DELETE /practices/{id}`, `DELETE /occupations/{id}`; an occupation with practices is deleted only if its practices are moved or deleted in the same call (specification 4.1).
 - `GET /server`: demo mode and where records are stored, for the owner.
 - Screens 03 confirm and read the CV, 06 export a new CV.

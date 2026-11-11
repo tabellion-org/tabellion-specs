@@ -1,6 +1,6 @@
 # CV standards
 
-Turning an old CV into a fresh one, dedicated to a job offer, reusing existing CV standards ([APR-0003](../apr/APR-0003-curriculum-standard-defer-the-rest.md)).
+Turning an old CV into a fresh one, dedicated to a job offer, reusing existing CV standards ([APR-0003](../../apr/APR-0003-curriculum-standard-defer-the-rest.md)).
 
 ## Flow
 
@@ -9,7 +9,7 @@ old CV ──(US-01 import)──→ curriculum ──(US-06 view for the offer)
                                                                                    └──→ Europass    ──(EU editor)───→ PDF
 ```
 
-Rendering stays with the standards' own tools ([ADR-0005](../adr/ADR-0005-scope-assessment-method.md)). The system provides the mapping from a view to a CV format, and from a CV format to proposed facts.
+Rendering stays with the standards' own tools ([ADR-0005](../../adr/ADR-0005-scope-assessment-method.md)). The system provides the mapping from a view to a CV format, and from a CV format to proposed facts.
 
 ## Standards
 

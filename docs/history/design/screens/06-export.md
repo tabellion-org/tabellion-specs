@@ -1,7 +1,7 @@
 # Screen 6: Export a new CV
 
 - Status: Draft; wording to iron out
-- Session: [mvp-session.md](../mvp-session.md), step 4; story [US-08](../user-stories/US-08-new-cv.md)
+- Session: [mvp-session.md](../mvp-session.md), step 4; story [US-08](../../../design/user-stories/US-08-new-cv.md)
 - Found by playing Anne's first visit, the interface answering as a person
 
 Four steps: who, what, look, file. The result is saved as a CV and can be built again with the facts added since.

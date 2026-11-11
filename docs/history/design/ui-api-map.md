@@ -1,7 +1,7 @@
 # UI to API map
 
 - Status: Draft
-- Screens: [screens/](screens/); contract: [api/openapi.yaml](../../api/openapi.yaml); specification: [RFC.md](../RFC.md)
+- Screens: [screens/](screens/); contract: [api/openapi.yaml](../../../api/openapi.yaml); specification: [RFC.md](../../RFC.md)
 
 Every control of the MVP screens, mapped to an operation of the contract.
 

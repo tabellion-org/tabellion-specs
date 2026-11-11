@@ -19,8 +19,8 @@ Adapters connect the core to people, systems and standards. Some are compiled in
 | Driven | Term matching | CV text to proposed facts; embeddings of Wikidata concepts and concept labels | rebuildable vectors, no personal data | `model` plugin | F01, F02, F05; ADR-0018 |
 | Driven | Extraction | PDF, DOCX, ODT to text | none | `cv` plugin | F01 |
 | Driven | Import of structured CVs | JSON Resume, Europass, HR Open | none | core | F01 |
-| Driven | Export | CV formats out (JSON Resume, Europass, HR Open), Wikidata draft (QuickStatements) | none | core | ADR-0018; [cv-standards.md](cv-standards.md) |
-| Driven | Rendering | JSON Resume to HTML or PDF with a theme | installed themes, a rebuildable cache | `cv` plugin | [cv-standards.md](cv-standards.md) |
+| Driven | Export | CV formats out (JSON Resume, Europass, HR Open), Wikidata draft (QuickStatements) | none | core | ADR-0018; [cv-standards.md](../history/design/cv-standards.md) |
+| Driven | Rendering | JSON Resume to HTML or PDF with a theme | installed themes, a rebuildable cache | `cv` plugin | [cv-standards.md](../history/design/cv-standards.md) |
 | Driven | Event stream | e.g. an Atom feed of new facts | none | core | ADR-0008 |
 
 ## Rules

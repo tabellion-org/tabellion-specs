@@ -1,7 +1,7 @@
 # Screen 4: Check what the import found
 
 - Status: Draft; wording to iron out
-- Session: [mvp-session.md](../mvp-session.md), step 3; story [US-09](../user-stories/US-09-review-imported-facts.md)
+- Session: [mvp-session.md](../mvp-session.md), step 3; story [US-09](../../../design/user-stories/US-09-review-imported-facts.md)
 - Found by playing Anne's first visit, the interface answering as a person
 
 Opens by itself when the import has read the CV: no summary screen in between.
@@ -80,5 +80,5 @@ I find new problems · Expert
 
 ## Open
 
-- Drag and drop needs a non-drag way to move a card (WCAG 2.5.7), e.g. in the modal; the library is decided with the CV adapter ([CV roadmap](../../../ROADMAP-CV.md)). Until then, the modal moves a card.
+- Drag and drop needs a non-drag way to move a card (WCAG 2.5.7), e.g. in the modal; the library is decided with the CV adapter ([CV roadmap](../../../../ROADMAP-CV.md)). Until then, the modal moves a card.
 - The vocabulary of the sentence ("did", "on", "at") needs wording.
