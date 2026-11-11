@@ -1015,8 +1015,7 @@ components:
       properties:
         status:
           description: Owner only; default proposed. A grantee always creates a proposed fact
-          type: string
-          enum: [proposed, accepted]
+          allOf: [{$ref: "#/components/schemas/Status"}]
         occupation:
           description: ESCO occupation
           oneOf: [{$ref: "#/components/schemas/Uri"}, {type: "null"}]
@@ -1047,8 +1046,7 @@ components:
       properties:
         status:
           description: Owner only; default proposed. A grantee always creates a proposed fact
-          type: string
-          enum: [proposed, accepted]
+          allOf: [{$ref: "#/components/schemas/Status"}]
         skill:
           description: ESCO skill
           allOf: [{$ref: "#/components/schemas/Uri"}]
