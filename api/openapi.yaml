@@ -55,6 +55,7 @@ tags:
   - name: preferences
   - name: consents
   - name: reference
+  - name: demo
 
 paths:
   /:
@@ -84,6 +85,33 @@ paths:
               schema: {$ref: "#/components/schemas/Server"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+
+  /demo/profile:
+    post:
+      tags: [demo]
+      summary: Load the demo profile into the owner's empty record
+      description: |
+        Demo mode only (`serve --demo`) and only when the server has demo data. Writes the demo profile (an identity,
+        occupations held, practices and a view, as the project's test record states them) into the record of the owner,
+        through the same rules as any other write, and answers when it is done. Refused with 409 when the record already
+        holds an occupation held, a practice, an identity or a view: the profile is never added to a record. Elsewhere
+        404, as if the path did not exist. Owner only.
+      operationId: loadDemoProfile
+      requestBody:
+        required: true
+        content:
+          application/ld+json:
+            schema: {$ref: "#/components/schemas/DemoProfileInput"}
+      responses:
+        "200":
+          description: The profile is loaded
+          content:
+            application/ld+json:
+              schema: {$ref: "#/components/schemas/DemoProfile"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
 
   /persons/{personId}:
     parameters:
@@ -935,6 +963,8 @@ components:
             person: {type: string, format: uri-reference}
 
     Server:
+      x-actions:
+        - {type: CreateAction, name: Load the demo profile, method: POST, target: /demo/profile, contentType: application/ld+json, input: DemoProfileInput, when: the server runs in demo mode with demo data and the owner's record holds no occupation held and no practice and no identity and no view}
       allOf:
         - $ref: "#/components/schemas/Resource"
         - type: object
@@ -952,6 +982,26 @@ components:
                 volume: {type: [string, "null"], description: "docker-volume: the volume name"}
                 project: {type: [string, "null"], description: "docker-volume: the compose project name"}
                 path: {type: [string, "null"], description: "path: the data directory"}
+
+    DemoProfileInput:
+      description: Empty. The profile is the server's own
+      type: object
+      additionalProperties: false
+
+    DemoProfile:
+      description: What the demo profile put in the owner's record
+      x-actions:
+        - {type: ViewAction, name: My record, method: GET, target: "/persons/{personId}"}
+      allOf:
+        - $ref: "#/components/schemas/Resource"
+        - type: object
+          required: [person, identities, occupations, practices, views]
+          properties:
+            person: {type: string, format: uri-reference}
+            identities: {type: integer, minimum: 0}
+            occupations: {type: integer, minimum: 0}
+            practices: {type: integer, minimum: 0}
+            views: {type: integer, minimum: 0}
 
     Person:
       x-actions:
