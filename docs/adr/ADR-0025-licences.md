@@ -59,6 +59,7 @@ This might be far-fetched for now, but it is a sensible approach.
 - CI checks the licences of all Go dependencies, direct and indirect (e.g. `go-licenses`), and refuses incompatible or unknown licences.
 - Every commit carries a `Signed-off-by` line (DCO); CI refuses commits without it.
 - The `license` field of the API contract: Apache-2.0.
+- Client libraries: MIT, so clients and other implementations can use them. This list is the record; no ADR per licence (2026-11-12).
 
 ## References
 

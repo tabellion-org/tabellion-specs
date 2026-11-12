@@ -25,6 +25,8 @@ A view carries freshness metadata, based on HTTP caching semantics: version, las
 
 Push (C) may come later, on top of A.
 
+Amended 2026-11-12: freshness is carried by HTTP entity tags (RFC 9110). Version, last modified and expiry are not fields of a view (RFC 3.7).
+
 ## Reason
 
 Alignment with the APRs: don't reinvent the wheel; HTTP is a great way to expose resources.

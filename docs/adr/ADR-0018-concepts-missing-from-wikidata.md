@@ -8,6 +8,8 @@
 
 A Practice names its concept by a Wikidata ID (ADR-0001). Some concepts a person practised have no Wikidata item. Accepted facts SHALL NOT be mutated (ADR-0008), so a fact cannot be corrected later to point at an item created afterwards.
 
+Amended 2026-11-12: facts are mutable. The owner may change any fact whatever its status (ADR-0008 clarification, RFC 4.1). A composed concept may therefore be pointed at an item created later.
+
 Wikidata keeps an item only if it describes a clearly identifiable concept backed by serious public sources: some fine-grained concepts may be refused or deleted. Recording a practice must not wait on Wikidata (APR-0002).
 
 ## Options

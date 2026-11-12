@@ -36,6 +36,8 @@ B. Access control is a layer of its own, pluggable like databases do (e.g. Postg
 - **Access log**: who read which view, when. It holds data about readers.
 - Revoking stops future reads; copies already taken stay with the reader. Freshness of copies is ADR-0011.
 
+Amended 2026-11-12: a grant may expose views (`views`), allow proposals (`propose`), or both (RFC 3.8). A grantee may authenticate over the socket (contract, `GrantAuth`).
+
 ## Reason
 
 Separating grants from views offers flexibility and control. It matches our principles: self control and easy adoption, delegating to existing protocols.

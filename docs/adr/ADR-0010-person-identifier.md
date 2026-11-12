@@ -28,6 +28,8 @@ Label and contact belong to **identities**: a person has several, and chooses on
 
 The identifier is negotiated at the contract's handshake; the receiving software keeps it with its access credential. Proof and cryptography belong to access control, not to the identifier.
 
+Amended 2026-11-12: the identity is chosen per grant, not per view (RFC 4.6). One grant carries one identity.
+
 ## Reason
 
 Every fact would otherwise bear transient information. What if Anne was Andrew three years before? What if I use multiple emails and want to communicate one or another to a recruiter?

@@ -31,6 +31,7 @@ The server exposes a limited set of core features, made useful by adapters. With
 ## Consequences
 
 - Updated by ADR-0021: the web UI is an HTML adapter under `/ui`, calling the core directly, next to the JSON-LD API under `/api`; no feature exists only in the UI.
+- Updated 2026-11-12: ADR-0021 is replaced by ADR-0041 (proposed). The UI is Vue with hash routing, under `/ui`.
 - Updated by ADR-0038: CV import and export, and other generative AI work, are done by clients and agents, not by adapters of the server. The web UI shows the core features.
 - Authentication, by the owner:
   - Local: `tabellion ui` opens the browser with a one-time token (single use, short-lived), swapped for a session cookie (`HttpOnly`, `SameSite=Strict`) that ends with the server. Any website in the browser can call localhost, so localhost alone is not a protection.

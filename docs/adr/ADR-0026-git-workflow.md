@@ -32,6 +32,7 @@ That is the easiest way for now.
 ## Consequences
 
 - The main branch is protected: changes arrive by pull request only, with CI passing and every commit signed off.
+  Amended 2026-11-12: main is not pull-request only. Working branches are merged locally after verification; the owner pushes.
 - Commit messages follow Conventional Commits, with a gitmoji after the type: `type(scope): :emoji: subject`. CI refuses other messages.
 - The version is computed from the commit types merged since the last release: `fix` raises the patch, `feat` the minor, a breaking change (`!` or `BREAKING CHANGE:`) the major. The tool is chosen with the CI.
 - The specification is versioned apart, as an Internet-Draft (ADR-0024).

@@ -33,7 +33,7 @@ None offers completeness or sufficient granularity, but the semantics framework 
 
 ## Open
 
-- The ESCO–O\*NET crosswalk maps occupations; not verified whether skills are mapped too.
+- Closed 2026-11-12: the ESCO–O\*NET crosswalk maps occupations, not skills; no impact on the model.
 
 ## References
 
