@@ -1,6 +1,6 @@
 # ADR-0042: Delivery of the web UI build
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-12
 - Drafted by: agent (OpenCode, DeepSeek V4.1 Flash Free); decision and reason by owner
 
@@ -26,18 +26,18 @@ did not yet name the defect.
 
 ## Recommendation
 
-None yet. B if the defect is Node in the server image. C if the defect is the
-rebuild coupling. A if the defect is elsewhere.
+B. The defect is Node in the server image. Build the UI outside the image.
 
 ## Decision
 
-Owner's words. Pending. Name the defect first.
+Build the Vue app outside the server image and embed the built `dist` in the Go
+binary. The server image contains no Node.
 
 ## Reason
 
-Owner's words. Pending.
+I don't want node in the image. that sucks.
 
 ## Next steps
 
-The owner names what sucks: Node in the image, the embed, or the two-step build.
-Then one option is chosen and the stash is popped under it.
+The release build produces `dist` first, then builds the Go binary with it. The
+delivery stash is reworked to drop the Node stage from the server Dockerfile.
