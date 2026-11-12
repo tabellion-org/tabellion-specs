@@ -1,6 +1,6 @@
 # ADR-0042: Delivery of the web UI build
 
-- Status: Accepted
+- Status: Proposed
 - Date: 2026-11-12
 - Drafted by: agent (OpenCode, DeepSeek V4.1 Flash Free); decision and reason by owner
 
@@ -11,8 +11,10 @@ and Linux with full builds on release. The UI is a Vue application (ADR-0041),
 so it needs a Node build before the server binary can embed it.
 
 The candidate waits in a stash in the frontend worktree: a Docker Node stage
-builds the app, and the Go binary embeds `dist`. The owner doubts that way. He
-did not yet name the defect.
+builds the app, and the Go binary embeds `dist`.
+
+Owner constraint, 2026-11-12: "I don't want node in the image. that sucks."
+Option A is out. The package choice is open.
 
 ## Options
 
@@ -26,18 +28,17 @@ did not yet name the defect.
 
 ## Recommendation
 
-B. The defect is Node in the server image. Build the UI outside the image.
+No Node in the image, so A is out. B keeps the UI in the binary (ADR-0016). C
+serves it from disk. D drops the single-binary promise.
 
 ## Decision
 
-Build the Vue app outside the server image and embed the built `dist` in the Go
-binary. The server image contains no Node.
+Owner's words. Pending.
 
 ## Reason
 
-I don't want node in the image. that sucks.
+Owner's words. Pending.
 
 ## Next steps
 
-The release build produces `dist` first, then builds the Go binary with it. The
-delivery stash is reworked to drop the Node stage from the server Dockerfile.
+Choose B, C or D. Then the stash is reworked under that choice.

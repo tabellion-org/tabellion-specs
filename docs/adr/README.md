@@ -50,7 +50,7 @@ record.
 | [0039](ADR-0039-data-grids.md) | Data grids in the web UI | frontend | Rejected by ADR-0041 |
 | [0040](ADR-0040-wikidata-labels-table.md) | Labels of Wikidata items | backend | Accepted |
 | [0041](ADR-0041-web-ui-stack.md) | Web UI stack | frontend | Accepted |
-| [0042](ADR-0042-delivery-of-the-web-ui-build.md) | Delivery of the web UI build | project | Accepted |
+| [0042](ADR-0042-delivery-of-the-web-ui-build.md) | Delivery of the web UI build | project | Proposed |
 | [0043](ADR-0043-local-access-without-login.md) | Local access without login | backend | Proposed |
 
 ## Superseded
