@@ -1,0 +1,72 @@
+{
+  "http://www.wikidata.org/entity/Q1192422": {
+    "en": "pipeline",
+    "fr": "",
+    "mul": ""
+  },
+  "http://www.wikidata.org/entity/Q16235208": {
+    "en": "Apache Kafka",
+    "fr": "Apache Kafka",
+    "mul": "Apache Kafka"
+  },
+  "http://www.wikidata.org/entity/Q575650": {
+    "en": "Rust",
+    "fr": "",
+    "mul": "Rust"
+  },
+  "http://www.wikidata.org/entity/Q37227": {
+    "en": "Go",
+    "fr": "",
+    "mul": "Go"
+  },
+  "http://www.wikidata.org/entity/Q1071360": {
+    "en": "publish–subscribe pattern",
+    "fr": "publish-subcribe",
+    "mul": ""
+  },
+  "http://www.wikidata.org/entity/Q192490": {
+    "en": "PostgreSQL",
+    "fr": "PostgreSQL",
+    "mul": "PostgreSQL"
+  },
+  "http://www.wikidata.org/entity/Q22909895": {
+    "en": "Zephyr",
+    "fr": "Zephyr",
+    "mul": "Zephyr"
+  },
+  "http://www.wikidata.org/entity/Q15777": {
+    "en": "C",
+    "fr": "",
+    "mul": "C"
+  },
+  "http://www.wikidata.org/entity/Q2088106": {
+    "en": "over-the-air update",
+    "fr": "mise à jour sans fil",
+    "mul": ""
+  },
+  "http://www.wikidata.org/entity/Q104851": {
+    "en": "firmware",
+    "fr": "firmware",
+    "mul": ""
+  },
+  "http://www.wikidata.org/entity/Q131476": {
+    "en": "graph theory",
+    "fr": "théorie des graphes",
+    "mul": ""
+  },
+  "http://www.wikidata.org/entity/Q10322548": {
+    "en": "MQTT",
+    "fr": "MQ Telemetry Transport",
+    "mul": "MQTT"
+  },
+  "http://www.wikidata.org/entity/Q150": {
+    "en": "French",
+    "fr": "français",
+    "mul": ""
+  },
+  "http://www.wikidata.org/entity/Q1860": {
+    "en": "English",
+    "fr": "anglais",
+    "mul": ""
+  }
+}
