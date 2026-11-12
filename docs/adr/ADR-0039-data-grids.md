@@ -1,6 +1,6 @@
 # ADR-0039: Data grids in the web UI
 
-- Status: Accepted
+- Status: Rejected by ADR-0041 (2026-11-12)
 - Date: 2026-11-07
 - Drafted by: agent (Claude Code, claude-opus-5-5); decision and reason by owner
 

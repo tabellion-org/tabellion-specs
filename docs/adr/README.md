@@ -36,7 +36,7 @@ record.
 | [0018](ADR-0018-concepts-missing-from-wikidata.md) | Concepts missing from Wikidata | spec | Accepted |
 | [0019](ADR-0019-internationalisation.md) | Internationalisation of UI and command line messages | libraries | Accepted |
 | [0020](ADR-0020-target-platforms.md) | Target platforms | project | Accepted |
-| [0021](ADR-0021-frontend-framework.md) | Frontend framework of the web UI | frontend | Accepted; replaced by ADR-0041 (proposed) |
+| [0021](ADR-0021-frontend-framework.md) | Frontend framework of the web UI | frontend | Rejected by ADR-0041 |
 | [0022](ADR-0022-store-engine.md) | Store engine | backend | Accepted |
 | [0023](ADR-0023-http-stack.md) | HTTP stack | backend | Accepted |
 | [0024](ADR-0024-specification-source-of-truth.md) | The specification is the source of truth | spec | Accepted |
@@ -47,9 +47,9 @@ record.
 | [0034](ADR-0034-po-library.md) | Go library for PO files | libraries | Accepted |
 | [0035](ADR-0035-preferences-store.md) | Preferences store | backend | Accepted |
 | [0038](ADR-0038-core-pivot.md) | Core pivot: generative AI at the user level, search through embeddings | spec | Accepted |
-| [0039](ADR-0039-data-grids.md) | Data grids in the web UI | frontend | Accepted; replaced by ADR-0041 (proposed) |
+| [0039](ADR-0039-data-grids.md) | Data grids in the web UI | frontend | Rejected by ADR-0041 |
 | [0040](ADR-0040-wikidata-labels-table.md) | Labels of Wikidata items | backend | Accepted |
-| [0041](ADR-0041-web-ui-stack.md) | Web UI stack | frontend | Proposed |
+| [0041](ADR-0041-web-ui-stack.md) | Web UI stack | frontend | Accepted |
 | [0042](ADR-0042-delivery-of-the-web-ui-build.md) | Delivery of the web UI build | project | Proposed |
 | [0043](ADR-0043-local-access-without-login.md) | Local access without login | backend | Proposed |
 

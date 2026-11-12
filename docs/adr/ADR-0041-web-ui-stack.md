@@ -1,6 +1,6 @@
 # ADR-0041: Web UI stack
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-12
 - Drafted by: agent (OpenCode, DeepSeek V4.1 Flash Free); decision and reason by owner
 
@@ -30,13 +30,14 @@ It carries the table.
 
 ## Decision
 
-Owner's words. Pending.
+VueJS for the web UI, and TanStack for the data grid.
 
 ## Reason
 
-Owner's words. Pending.
+HTMX didn't work for a data based app, and we don't want to rewrite a data grid
+component. So VueJS is best for a light client side app and TanStack can be
+plugged in.
 
 ## Next steps
 
-On acceptance: ADR-0021 and ADR-0039 become Rejected, each with a note. The
-delivery of the build is ADR-0042.
+ADR-0021 and ADR-0039 are Rejected. The delivery of the build is ADR-0042.
