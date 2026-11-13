@@ -1,7 +1,7 @@
 # ADR-0043: First use and the owner password
 
-- Status: Proposed
-- Date: 2026-11-12
+- Status: Accepted
+- Date: 2026-11-13
 - Drafted by: agent (OpenCode, DeepSeek V4.1 Flash Free); decision and reason by owner
 
 ## Context
@@ -63,8 +63,8 @@ data.
 - No plaintext conversion: the first write is already encrypted. Check the
   encrypted write with the Adiantum VFS before relying on it.
 - The password is the store passphrase, not a web login. The local session stays
-  the one-time token and cookie of ADR-0016. Confirm this scope.
+  the one-time token and cookie of ADR-0016.
 - Declining the password keeps the data in RAM only. It is lost when the process
   ends; the page says so.
-- A hosted instance must open the store without the owner present. That needs a
-  key held by the service. It is a separate decision, not this one.
+- A hosted instance must open the store without the owner present. It uses a key
+  held by the service; see ADR-0044.
