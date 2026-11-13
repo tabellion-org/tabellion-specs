@@ -64,6 +64,10 @@ Updated 2026-11-01 by ADR-0038: there are no plugins, so no plugin tables. Prefe
 
 Separation of concerns. An install can hold an identity and a CV adapter (a personal laptop, and a professional laptop which has no CV), and the record database is a shared element.
 
+## Amendments
+
+- 2026-11-13, by ADR-0045: "one key for both files" is replaced. `Preferences.sqlite` is unencrypted locally and needs no password; in hosted mode it gets its own data key (DEK) if it holds personal data. Each encrypted file has its own DEK, wrapped by the key-encryption key of ADR-0044.
+
 ## Next steps
 
 - Paths: to decide.

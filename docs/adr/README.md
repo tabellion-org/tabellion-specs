@@ -43,9 +43,9 @@ record.
 | [0025](ADR-0025-licences.md) | Licences | project | Accepted |
 | [0026](ADR-0026-git-workflow.md) | Git workflow | project | Accepted |
 | [0027](ADR-0027-accessibility-standard.md) | Accessibility standard | frontend | Accepted |
-| [0029](ADR-0029-go-toolchain-and-store-dependencies.md) | Go toolchain and store dependencies | backend | Accepted |
+| [0029](ADR-0029-go-toolchain-and-store-dependencies.md) | Go toolchain and store dependencies | backend | Accepted (amended by ADR-0045) |
 | [0034](ADR-0034-po-library.md) | Go library for PO files | libraries | Accepted |
-| [0035](ADR-0035-preferences-store.md) | Preferences store | backend | Accepted |
+| [0035](ADR-0035-preferences-store.md) | Preferences store | backend | Accepted (amended by ADR-0045) |
 | [0038](ADR-0038-core-pivot.md) | Core pivot: generative AI at the user level, search through embeddings | spec | Accepted |
 | [0039](ADR-0039-data-grids.md) | Data grids in the web UI | frontend | Rejected by ADR-0041 |
 | [0040](ADR-0040-wikidata-labels-table.md) | Labels of Wikidata items | backend | Accepted |

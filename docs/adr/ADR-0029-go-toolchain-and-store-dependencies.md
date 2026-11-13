@@ -64,6 +64,10 @@ A and D, as recommended: Go 1.27, the Docker build image on the same release, ea
 
 Run the latest version for security and performance. We build a fat binary, so there is minimal friction with the system anyway.
 
+## Amendments
+
+- 2026-11-13, by ADR-0045: the `ncruces/go-sqlite3` version is v0.37.0 or later, not v0.35.6. v0.35.6 predates the WAL corruption fix in the Adiantum and XTS VFSes. The other dependencies, their licences and the toolchain decision stand.
+
 ## Next steps
 
 - `go.mod` of the server: `go 1.27`; CI and Docker images on `golang:1.27`.

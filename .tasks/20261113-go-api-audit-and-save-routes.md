@@ -24,6 +24,18 @@ Recommended route set, on the assumption that "data save location routes" means 
 
 If the owner meant a location chooser (`PUT /server/storage {path}`), that is a different and dangerous feature. The data directory is a server flag; letting the API choose arbitrary paths is a file-write primitive. I did not plan it.
 
+## Docs pass (2026-11-13)
+
+Done before any code:
+
+- Core `README.md`: a "Status and accepted changes" section; current-prototype labels on the Docker and CLI examples; the API link. The examples stay because the code still runs that way.
+- Core `docs/ARCHITECTURE.md`: port list (`WikidataLabelStore`), memory/SQLite roles, a store lifecycle and gap section, the AgDR number blocks retired.
+- Core `docs/API.md`: new; current routes, authentication, errors, `GET /server`, and the Save path marked not implemented.
+- Core `docs/baseline.md`: historical banner.
+- Spec `ADR-0029`: amendment to v0.37.0 or later; `ADR-0035`: amendment to per-file DEKs and local plaintext preferences; index statuses.
+
+Still open: the contract/OpenAPI (D3) waits for the five answers; the code comments (D7) change with the code; the AgDR files (D5) wait for the owner's numbering choice. D6 is history and stays.
+
 ## What I read
 
 - Layers and wiring: `internal/domain`, `internal/port`, `internal/app`, `internal/adapter/{memory,sqlite}`, `internal/http`, `internal/cli`.
