@@ -49,17 +49,64 @@ until there's a password and then we can save.
 Reduce friction as much as possible. Nothing needs a key until the record holds
 data.
 
+## Save path
+
+One rule: persist when a key is available; otherwise keep the same store in RAM
+and mark it unsaved. The deployment decides when the key exists.
+
+| State | Store | Key | Writes | Password prompt |
+|---|---|---|---|---|
+| Demo | RAM | none | Lost on restart | Never |
+| Local, first use | RAM | none | In RAM, unsaved | On the first real save |
+| Local, unlocked | Encrypted file | Passphrase | Persisted | No |
+| Hosted | Encrypted file | Service key | Persisted | No |
+
+- Demo is an explicit action, not a flag. It opens a RAM store tagged demo. It
+  never prompts and never writes a records file. A page reload reaches the same
+  server and the same RAM; a server restart loses the demo, and the demo action
+  loads it again.
+- Local, no passphrase yet: the key provider returns `ErrNoKey`. The store opens
+  as in-memory SQLite. Writes succeed and are marked unsaved. On setup, the
+  server derives the KEK, generates the DEK, copies the memory database into the
+  encrypted file, switches the connection and clears the flag.
+- Local, unlocked: the encrypted file opens. Every write persists.
+- Hosted: the provider returns the service KEK at boot. The server unwraps the
+  DEK, opens the file and never enters the RAM phase. Every write persists.
+- Hosted with the service key unavailable: that is a failure, not `ErrNoKey`.
+  Refuse the write with 503. Never buffer silently.
+
+The provider is the only difference:
+
+```
+KeyProvider.Key(ctx) (kek []byte, err error)
+  local:  ErrNoKey until the passphrase, then Argon2id(pass, salt)
+  hosted: service key from env, file, Vault or KMS, at boot
+```
+
+`Persist()` runs once, on the local transition from RAM to file. Hosted never
+calls it.
+
+The transition takes the write lock: copy, swap the connection, release. In-flight
+requests wait.
+
+The API exposes the state: `storage` is `memory` or `file`; `saved` is false or
+true. A write in memory answers `saved: false`, so the warning appears on the
+first real save rather than on a poll.
+
+Do not build a parallel domain model or a replay queue. The in-memory SQLite uses
+the same schema; copy it with the SQLite backup API, or `VACUUM INTO` with the
+Adiantum VFS if that works.
+
 ## Next steps
 
 - Detect first use by the absence of a records file. Preferences may exist and are
   not the record; they need no password (ADR-0035).
-- Demo and test data live in a store in RAM. They never create a records file. A
-  page reload reaches the same server; a server restart loses the RAM demo and
-  the fixture is loaded again.
-- On the first save of data that is not demo or test, show the password page. The
-  data waits in RAM. The page explains: the password derives the store key, it is
-  asked at each start, there is no recovery, and an export comes first. The form
-  creates the password, then the store is written encrypted.
+- Implement the save path: in-memory store, key provider, password page, copy into
+  the encrypted file, connection swap, and the `storage`/`saved` state in the API.
+- Test: a write in memory, then the password, then a restart keeps the data; exit
+  before the password loses it; a demo restarts without a prompt; a wrong
+  passphrase opens nothing; a hosted instance boots without a prompt; a service
+  key failure answers 503.
 - No plaintext conversion: the first write is already encrypted. Check the
   encrypted write with the Adiantum VFS before relying on it.
 - The password is the store passphrase, not a web login. The local session stays
