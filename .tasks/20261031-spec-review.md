@@ -3,7 +3,7 @@
 - Date: 2026-10-31
 - Model: Claude Opus 5.5 (claude-opus-5-5)
 - Tool: Claude Code; review by a general-purpose sub-agent, read-only
-- Status: Open
+- Status: Closed, 2026-11-13: superseded by the RFC rewrite (ADR-0038); the ADR amendments of 2026-11-12 record the surviving points.
 - Roadmap: Specification review
 - Scope: `docs/RFC.md`, `api/openapi.yaml`, `api/contexts/curriculum.jsonld`, ADRs, APRs, design documents, roadmaps, README. Not checked in depth: ADR-0020, 0023, 0026, 0027, 0029, 0034; screens 02, 03, 05; US-02, US-04.
 

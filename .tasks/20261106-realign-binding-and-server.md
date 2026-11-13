@@ -3,7 +3,7 @@
 - Date: 2026-11-06
 - Model: Claude Opus 5.5 (claude-opus-5-5)
 - Tool: Claude Code
-- Status: Open
+- Status: Closed, 2026-11-13: shipped with the stage 2/3 core rewrite.
 - Asked by: owner
 - Source: `docs/RFC.md` after the contract gaps (`.tasks/20261103-contract-gaps.md`) and write grants (item 22)
 - Code: `~/code/tabellion-core`; its copy of the contract is at commit `61ceb6b` (`api/SOURCE`)

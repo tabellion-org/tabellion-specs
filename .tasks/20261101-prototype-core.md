@@ -3,7 +3,7 @@
 - Date: 2026-11-01
 - Model: Claude Opus 5.5 (claude-opus-5-5)
 - Tool: Claude Code, orchestrator with sub-agents (architect, store, api, search, ui, qa)
-- Status: Open, running
+- Status: Closed, 2026-11-13: superseded by the stage 2/3 rewrite ([task](20261109-stages-2-3-rewrite.md)). The prototype's findings stay in the blackboard.
 - Asked by: owner, unattended run
 - Code: `~/code/tabellion-core` (separate repository)
 - Coordination: `~/code/tabellion-blackboard` (one folder per agent, notes between agents)

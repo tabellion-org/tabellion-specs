@@ -3,7 +3,7 @@
 - Date: 2026-11-03
 - Model: Claude Opus 5.5 (claude-opus-5-5)
 - Tool: Claude Code
-- Status: Open
+- Status: Closed, 2026-11-13: the binding and the server now carry the gaps; any surviving gap is a new issue.
 - Asked by: owner
 - Source: notes from the prototype agents in `~/code/tabellion-blackboard/orchestrator/`, and the CV spike (`~/code/tabellion-spikes/spike-cv/SPIKE_RESULTS.md`)
 - Spec: `docs/RFC.md`, `api/openapi.yaml` at commit `61ceb6b`

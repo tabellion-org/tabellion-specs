@@ -3,7 +3,7 @@
 - Date: 2026-11-04
 - Model: Claude Opus 5.5 (claude-opus-5-5)
 - Tool: Claude Code
-- Status: Open
+- Status: Closed, 2026-11-13: the study fed the shipped Vue UI and the owner's PNG drafts; no step remains.
 - Asked by: owner
 - Priority: before any further UI code
 
