@@ -115,6 +115,14 @@ PostgreSQL later — are not kept.
 - The Store port still speaks in facts, views, preferences and consents, never in
   SQL. The Adiantum VFS and the key header stay in the adapter.
 
+## Amendments
+
+- 2026-11-13, by the owner: there is no migration from the raw-key format. The
+  project has never run outside development and no store exists. The new code
+  detects an old `Records.sqlite` without a key header and refuses to open it,
+  with a backup warning; it never writes or converts it. A migration is out of
+  scope.
+
 ## Next steps
 
 - Upgrade `go.mod` to `ncruces/go-sqlite3` v0.37.0; update the dependency table

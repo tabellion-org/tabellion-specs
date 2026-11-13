@@ -97,6 +97,89 @@ Do not build a parallel domain model or a replay queue. The in-memory SQLite use
 the same schema; copy it with the SQLite backup API, or `VACUUM INTO` with the
 Adiantum VFS if that works.
 
+## Save path flow (2026-11-13)
+
+The owner accepted the 503 choice on 2026-11-13. The sequence and the tables
+below are part of the decision. The API carries the state and the transitions;
+the data directory stays a server flag, not an API choice.
+
+### State
+
+`kind` is the API value. `path` is the encrypted file under the data directory
+(the Save path text above says "file").
+
+| State | `kind` | `saved` | `locked` | `demo` | Store | Writes |
+|---|---|---|---|---|---|---|
+| Local first use | `memory` | false | false | false | RAM | RAM; `Tabellion-Saved: false` |
+| Local unlocked | `path` | true | false | false | encrypted file | file; `Tabellion-Saved: true` |
+| Local restart | `path` | true | true | false | encrypted file, key not loaded | 503 until unlock |
+| Persist failed | `memory` | false | false | false | RAM, DEK in memory | RAM; retry `POST /server/save` |
+| Demo | `memory` | false | false | true | RAM | RAM; `Tabellion-Saved: false`; no password |
+| Hosted | `path` | true | false | false | encrypted file | file; `Tabellion-Saved: true` |
+| Hosted, key unavailable | `path` | true | true | false | encrypted file, no key | 503; no password route |
+
+### Sequence
+
+1. **Local first use.** `GET /server` answers `memory, saved=false,
+   locked=false`. Writes succeed in RAM and answer `Tabellion-Saved: false`. The
+   "Not saved" banner appears. The first real save is an explicit action, not the
+   first write.
+2. **First save.** `POST /server/password` with the new password. The server
+   derives the KEK, generates the DEK, copies the RAM database, and switches the
+   connection. The answer is `path, saved=true, locked=false`.
+3. **Persist failed.** `POST /server/password` answers 503. The RAM store and the
+   DEK stay alive; the state stays `memory, saved=false`. The page offers
+   `POST /server/save`, which retries the write. A restart before a successful
+   save loses the data; the page says so.
+4. **Restart with a file.** `GET /server` answers `path, saved=true,
+   locked=true`. Data routes answer 503. `POST /server/unlock` with the password
+   answers `locked=false`.
+5. **Wrong password.** `POST /server/unlock` answers 401, not hidden as 404. After
+   too many attempts it answers 429 with `Retry-After`.
+6. **Demo.** `POST /server/demo` answers `memory, saved=false, demo=true`.
+   `POST /demo/profile` fills it. It never prompts and never writes a records
+   file; a restart loses it; the action loads it again.
+7. **Hosted.** The service key opens the file at boot: `path, saved=true,
+   locked=false`. There is no password, unlock or demo route; they answer 404.
+8. **Hosted, key unavailable.** The server starts, `GET /server` answers
+   `locked=true` with no unlock action, and store operations answer 503. It never
+   buffers silently.
+
+### Routes and statuses
+
+| Route | First use | Locked | Unlocked | Demo | Hosted, key unavailable |
+|---|---|---|---|---|---|
+| `GET /server` | 200 | 200 | 200 | 200 | 200 |
+| A store operation | 200 | 503 | 200 | 200 | 503 |
+| `POST /server/password` | 200 | 409 | 409 | 409 | 404 |
+| `POST /server/unlock` | 404 | 200 / 401 / 429 | 409 | 404 | 404 |
+| `POST /server/save` | 409 | 409 | 409 | 409 | 404 |
+| `POST /server/demo` | 200 / 404 / 409 | 409 | 409 | 200 | 404 |
+
+On a persist failure, `POST /server/save` is the only 200; every other state
+answers 409. The transitions are owner-only. The password, unlock, save and demo
+routes are local-only; a hosted instance answers 404. The password is the store
+passphrase, not the web login (ADR-0016).
+
+### The rules the tables leave out
+
+- A locked local store, a hosted store with no service key, and an IO failure
+  answer **503** on every store operation. The problem `type` distinguishes
+  `store-locked` and `key-unavailable`; `GET /server.locked` tells the UI. The UI
+  reads `GET /server` to choose the screen; it does not probe a data route to
+  discover the state. A hosted service key failure is 503, not a boot failure.
+- Every write and store transition answers with `Tabellion-Saved: true|false`. A
+  write in memory or in the demo store answers false; a write to the file answers
+  true. The UI updates the banner from the header, without polling.
+- The first save commits two files: write the temp database and the temp key
+  header, fsync both, rename the header first, then the database. A header without
+  a database is an incomplete first save: the server removes it and starts in RAM.
+  A database without a header is an old raw-key store: the server refuses it and
+  never overwrites it (ADR-0045). A crash between the renames loses the RAM data;
+  the page says so.
+- The transition takes the write lock: copy, swap the connection, release.
+  In-flight requests wait.
+
 ## Next steps
 
 - Detect first use by the absence of a records file. Preferences may exist and are

@@ -34,7 +34,7 @@ Done before any code:
 - Core `docs/baseline.md`: historical banner.
 - Spec `ADR-0029`: amendment to v0.37.0 or later; `ADR-0035`: amendment to per-file DEKs and local plaintext preferences; index statuses.
 
-Still open: the contract/OpenAPI (D3) waits for the five answers; the code comments (D7) change with the code; the AgDR files (D5) wait for the owner's numbering choice. D6 is history and stays.
+Still open: the contract/OpenAPI (D3) waits for the ETag, docker-volume and `/healthz` choices; the code comments (D7) change with the code; the AgDR files (D5) wait for the owner's numbering choice. D6 is history and stays.
 
 ## What I read
 
@@ -114,17 +114,17 @@ The four booleans/strings are deliberate: `saved` and `locked` are the ADR-0043 
 
 ### Routes
 
-All routes are owner-only. A reader, or a non-owner socket peer, gets 404 (the existing hiding rule). They are local-only: on a hosted instance the password, unlock and demo routes answer 404, and the Server actions omit them. The password is the store passphrase, not the web login; the session stays the one-time token and cookie of ADR-0016.
+All routes are owner-only. A reader, or a non-owner socket peer, gets 404 (the existing hiding rule). They are local-only: on a hosted instance the password, unlock, save and demo routes answer 404, and the Server actions omit them. The password is the store passphrase, not the web login; the session stays the one-time token and cookie of ADR-0016.
 
 | Route | Request | Success | Errors | Notes |
 |---|---|---|---|---|
-| `GET /api/server` | — | 200 `Server` | 401, 404 | Existing. Add `storage.saved`, `storage.locked`; `demo` now means the store is demo. ETag covers the state. |
-| `POST /api/server/password` | `PasswordInput` + `If-Match` | 200 `Server` | 400 empty, 401/404 not owner, 409 already set, 412/428 If-Match, 503 persist failed | One-time transition. Derive KEK, generate DEK, write header + file, copy RAM DB, swap, clear `saved=false`. Never store or log the password. |
+| `GET /api/server` | — | 200 `Server` | 401, 404 | Existing. Add `storage.saved`, `storage.locked`; `demo` now means the store is demo. No ETag: the owner removed ETags from the contract. |
+| `POST /api/server/password` | `PasswordInput` | 200 `Server` | 400 empty, 401/404 not owner, 409 already set, 503 persist failed | One-time transition. Derive KEK, generate DEK, write the temp header and database, rename the header first, copy RAM DB, swap, clear `saved=false`. Never store or log the password. No `If-Match`; a second attempt is 409. |
 | `POST /api/server/unlock` | `PasswordInput` | 200 `Server` | 401 wrong password, 404 no file/not owner, 409 already unlocked, 429 throttled, 503 IO | Wrong password is 401 with a generic detail; it must not be hidden as 404 (A7). Rate limit attempts. |
-| `POST /api/server/save` | empty | 200 `Server` | 409 no password/already saved/locked, 503 | Retry after a failed persist; the RAM store is still alive. Not useful after a restart; the page says so. |
+| `POST /api/server/save` | empty | 200 `Server` | 404 hosted, 409 no password/already saved/locked, 503 | Retry after a failed persist; the RAM store is still alive. Not useful after a restart; the page says so. No `If-Match`; a second attempt is 409. |
 | `POST /api/server/demo` | empty | 200 `Server` | 404 no demo data/not local, 409 a file or real data exists, 503 | Opens a new RAM store tagged demo. Then `POST /demo/profile` loads the profile. Guard: never replace a record that holds something. |
 
-`POST /server/password` and `POST /server/save` change the server representation, so they require `If-Match` on the `GET /server` ETag. `Unlock` is a state transition, not a representation edit; no `If-Match`.
+The owner removed ETags from the contract: the new routes carry no `If-Match` and `GET /server` has no `ETag`. The one-time transitions are guarded by the state: a second password or save answers 409, and the UI refreshes `GET /server`. The existing record and view ETags are a separate decision; this task does not remove them.
 
 The contract additions:
 
@@ -153,9 +153,9 @@ The contract additions:
                 locked: {type: boolean, description: "true when the key is not available; unlock first"}
 ```
 
-Remove `docker-volume`, `volume` and `project` unless the owner wants volume detection (A9). Add a `503` response component and reference it from every operation that needs the store. Add the Server `x-actions` for the five transitions in the one-line flow style that `actions_test.go` parses.
+The owner wants to communicate the Docker volume without making it a storage kind. `storage.kind` stays `path` or `memory`; move `volume` and `project` to an optional `deployment` member of the owner-only `Server` (recommended) or a minimal `/healthz`; the owner is deciding. Add a `503` response component and reference it from every store operation; the owner accepted that breadth. Add the Server `x-actions` for the five transitions in the one-line flow style that `actions_test.go` parses.
 
-The "a write answers saved: false" requirement (ADR-0043:92) has no contract expression today. Recommended: a reusable `Tabellion-Saved: true|false` response header on every 200/201 write, read by the UI. Alternative: add `saved` to the `Resource` base schema, which puts it on every representation. A header is less invasive; the owner should pick.
+The "a write answers saved: false" requirement (ADR-0043:92) has no contract expression today. The owner chose a reusable `Tabellion-Saved: true|false` response header on every write and store transition, read by the UI.
 
 ### The part below the routes
 
@@ -223,7 +223,7 @@ Core (`/reference/tabellion-core`):
 
 - Contract: `make generate`; `actions_test.go`; `make check-contract`.
 - `GET /server` states: memory/unsaved, file/locked, file/unlocked, demo; ETag changes when the state changes.
-- `POST /server/password`: 200 and state; empty 400; second call 409; non-owner 404; stale If-Match 412/428; persist failure 503 and the RAM store still answers; no password in the log.
+- `POST /server/password`: 200 and state; empty 400; second call 409; non-owner 404; persist failure 503 and the RAM store still answers; no password in the log.
 - `POST /server/unlock`: 200; wrong password 401 (not 404); already 409; no file 404; throttle 429 after N attempts; no password in the log.
 - `POST /server/save`: retry after a forced persist failure; 409 without a password, when saved, when locked.
 - `POST /server/demo`: 200 on an empty local store; 409 when a record has data or a file exists; 404 without demo data; the profile route follows.
@@ -246,33 +246,34 @@ Each step is a commit; the owner pushes. No history rewrite.
 ### Risks
 
 - **Persist is unproven.** The backup API or `VACUUM INTO` may not write through the Adiantum VFS. Spike first; fall back to a row copy in the adapter, never a second domain model.
-- **Crash during the first save.** RAM is the only copy until the file is durable. Use temp files, fsync, rename; say so on the page. A crash before the rename loses the RAM; that is the accepted ADR-0043 window.
-- **Existing raw-key stores.** A file encrypted with `TABELLION_KEY` has no key header. The new code must detect it and refuse with a clear message, not overwrite. A one-time `tabellion migrate` (read old key, create DEK/header, copy, back up the old files) is a data-format change and needs the owner's decision. If the prototype has no real data, say "recreate" and keep the error.
+- **Crash during the first save.** RAM is the only copy until the file is durable. Write temp database and temp header, fsync both, rename the header first, then the database. A header without a database is an incomplete save and is removed; a database without a header is an old store and is refused. A crash before the renames loses the RAM; that is the accepted ADR-0043 window.
+- **Existing raw-key stores.** None exist: the project has never run outside development (owner, 2026-11-13). There is no migration. The new code detects a `Records.sqlite` without a key header and refuses it with a backup warning; it never writes or converts it. ADR-0045 records the decision.
 - **Locked start person.** The key header or a plaintext owner sidecar must carry the person id. If neither is acceptable, `--person` becomes mandatory at every start (bad friction).
-- **Contract churn.** Adding 503 to every store operation and `Tabellion-Saved` to every write is a large mechanical diff in a draft contract. The owner may prefer one global statement in the API description plus 503 only on the new routes; the e2e can still assert the behavior.
+- **Contract churn.** The owner accepted 503 on every store operation and `Tabellion-Saved` on every write; the diff is large but mechanical. The owner also removed ETags from the contract: the new routes carry no `If-Match`. The existing record ETags stay until a separate decision.
 - **Demo removal.** `--demo` currently makes `make run` frictionless and gives every TCP request owner rights. Removing it changes the developer flow and the Test page; `tabellion ui` is the replacement. If `make run` must stay a one-liner, it can call `tabellion ui --no-open` and print the login URL.
-- **`docker-volume` removal** may break a Docker deployment that expects `volume`/`project`. The Go code never emits them; check the image entrypoint before removing.
+- **`docker-volume` removal** may break a Docker deployment that expects `volume`/`project`. The Go code never emits them; check the image entrypoint before removing. The owner wants to keep communicating the volume; the proposed home is an optional `deployment` member on `GET /server`, not `storage.kind`.
 - **Argon2id cost** must be measured on the six targets. 64 MiB × 3 iterations is a sane default; put the parameters in the header so they can change. The unlock is per start, not per request.
 - **Password handling.** Go strings cannot be zeroed reliably; keep the password only in the request body and the provider's memory for the duration of the derive, never in logs, errors, URLs or the UI's storage. The HTTP error log must not wrap the password.
 - **Write lock move.** Removing `s.writes` is a behavior change for the handlers; do it with the app lock in the same commit and run the concurrency tests. Do not leave two locks with an unclear order.
 
-### Open questions for the owner
+### Answers (2026-11-13)
 
-Needed before code:
+- **1A.** State plus four transitions; no location chooser. The data directory stays a server flag.
+- **2A.** `Tabellion-Saved` response header on every write and store transition.
+- **3.** 503 on every store operation. The flow, the state table and the route/status table are in ADR-0043, "Save path flow (2026-11-13)".
+- **Hosted key failure.** 503 for a missing service key at boot, per ADR-0043; no fail-fast.
+- **5.** The project has never run outside development; no data exists. No migration: old raw-key stores are refused, never overwritten (ADR-0045, amendment).
 
-1. **Route shape.** Is the set above (state, password, unlock, save, demo) what you meant by "data save location routes"? Or did you mean a location chooser (`GET/PUT /server/storage`)? I recommend the set above; the path stays a server flag.
-2. **`saved` signal.** ADR-0043 says a write in memory answers `saved: false`. Choose: a `Tabellion-Saved` response header (recommended, additive, small), a `saved` member on every `Resource` (visible everywhere, pollutes the record resources), or a `GET /server` refresh after each write (no contract change, one more request).
-3. **Locked status.** 503 for a locked local store, or 423 Locked? I recommend 503 with a problem detail and `GET /server.locked` for the UI, to keep one status for "not available yet". And do you want 503 documented on every store operation (honest, large diff) or once in the API description plus the new routes (smaller, less strict)?
-4. **Contract ownership.** May I edit `/repo/api/openapi.yaml`, sync it to the core and regenerate, or do you want to review the contract diff before it lands? `make check-contract` will fail on a core-only change.
-5. **Existing stores.** Is there any real data encrypted with `TABELLION_KEY`? If yes, a one-time migration is required; if no, the new code can refuse the old format with "recreate" and a backup warning. This is the one irreversible risk.
+### Open question for the owner
+
+4. **ETags, docker volume and `/healthz`.** The owner removed ETags from the contract; the new routes carry no `If-Match`, and `GET /server` has no `ETag`. The existing record and view ETags are a separate, breaking decision. The Docker volume should not stay in `storage.kind`; the agent proposes an optional `deployment` member on the owner-only `GET /server` and a minimal, unauthenticated `/healthz` for liveness only. The owner is deciding; the contract waits for that answer.
 
 Can follow, with defaults:
 
 6. **Owner before unlock.** Put the person id in the `Records.key` header (public metadata, recommended) or a plaintext `Owner` file beside the store. Without one, `--person` is mandatory at each start.
 7. **Demo.** Remove the `--demo` authentication bypass and use `POST /server/demo` (recommended, ADR-0043). `make run` switches to `tabellion ui`.
 8. **Passphrase policy.** No strength rule beyond non-empty for now, with a UI meter and Argon2id in the header; no recovery. Or set a minimum length. The owner decides; the security review gets the choice.
-9. **Hosted key failure.** Fail fast at boot if the service key is missing (recommended, no silent buffer) and 503 on a runtime provider failure. ADR-0043 only says 503 on a write; both satisfy "never buffer silently".
-10. **`init`.** Keep it for hosted/scripted provisioning (service key) and drop it from the local path (the first save creates the store), or keep a local form that prompts for the passphrase.
+9. **`init`.** Keep it for hosted/scripted provisioning (service key) and drop it from the local path (the first save creates the store), or keep a local form that prompts for the passphrase.
 
 ## Evidence commands
 
