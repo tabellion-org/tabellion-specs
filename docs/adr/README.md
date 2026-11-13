@@ -37,7 +37,7 @@ record.
 | [0019](ADR-0019-internationalisation.md) | Internationalisation of UI and command line messages | libraries | Accepted |
 | [0020](ADR-0020-target-platforms.md) | Target platforms | project | Accepted |
 | [0021](ADR-0021-frontend-framework.md) | Frontend framework of the web UI | frontend | Rejected by ADR-0041 |
-| [0022](ADR-0022-store-engine.md) | Store engine | backend | Accepted |
+| [0022](ADR-0022-store-engine.md) | Store engine | backend | Rejected by ADR-0045 |
 | [0023](ADR-0023-http-stack.md) | HTTP stack | backend | Accepted |
 | [0024](ADR-0024-specification-source-of-truth.md) | The specification is the source of truth | spec | Accepted |
 | [0025](ADR-0025-licences.md) | Licences | project | Accepted |
@@ -53,6 +53,7 @@ record.
 | [0042](ADR-0042-delivery-of-the-web-ui-build.md) | Delivery of the web UI build | project | Accepted |
 | [0043](ADR-0043-first-use-and-owner-password.md) | First use and the owner password | backend | Accepted |
 | [0044](ADR-0044-key-management-for-encrypted-stores.md) | Key management for encrypted stores | backend | Accepted |
+| [0045](ADR-0045-embedded-store-and-encryption.md) | Embedded store and encryption | backend | Accepted; replaces ADR-0022 |
 
 ## Superseded
 

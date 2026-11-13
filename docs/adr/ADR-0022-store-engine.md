@@ -1,6 +1,6 @@
 # ADR-0022: Store engine
 
-- Status: Accepted
+- Status: Rejected by ADR-0045, 2026-11-13
 - Date: 2026-10-22
 - Drafted by: agent (Claude Code, claude-opus-5-5); decision and reason by owner
 
