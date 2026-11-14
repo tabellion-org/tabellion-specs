@@ -22,7 +22,10 @@ info:
     Responses are JSON-LD; the context is `/contexts/curriculum.jsonld`. JSON clients can
     ignore fields starting with `@`.
 
-    Errors follow RFC 9457.
+    Errors follow RFC 9457. A reverse proxy in front of the server must pass `ETag`
+    and `If-Match` unchanged; a proxy that strips them makes the precondition fail
+    as 412 or 428 instead of dropping it silently. The server sends
+    `Cache-Control: private, no-cache, no-transform`.
   license:
     name: Apache-2.0
     identifier: Apache-2.0
@@ -56,6 +59,7 @@ tags:
   - name: consents
   - name: reference
   - name: demo
+  - name: server
 
 paths:
   /:
@@ -80,18 +84,137 @@ paths:
       responses:
         "200":
           description: The server
+          headers:
+            ETag: {$ref: "#/components/headers/ETag"}
           content:
             application/ld+json:
               schema: {$ref: "#/components/schemas/Server"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
 
+  /server/password:
+    post:
+      tags: [server]
+      summary: Set the store password and save the record to an encrypted file
+      description: |
+        Owner only, local only. The owner sets the store passphrase; the server
+        derives the key-encryption key, generates a data key, writes the encrypted
+        file and switches to it. The password is never stored or logged. A second
+        call answers 409. Requires If-Match on the current GET /server ETag.
+      operationId: setServerPassword
+      parameters:
+        - {$ref: "#/components/parameters/ifMatch"}
+      requestBody:
+        required: true
+        content:
+          application/ld+json:
+            schema: {$ref: "#/components/schemas/PasswordInput"}
+      responses:
+        "200":
+          description: The server, now saved
+          headers:
+            ETag: {$ref: "#/components/headers/ETag"}
+            Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}
+          content:
+            application/ld+json:
+              schema: {$ref: "#/components/schemas/Server"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+        "412": {$ref: "#/components/responses/Problem"}
+        "413": {$ref: "#/components/responses/Problem"}
+        "428": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
+
+  /server/unlock:
+    post:
+      tags: [server]
+      summary: Unlock the encrypted store
+      description: |
+        Owner only. Derives the key-encryption key from the passphrase and opens
+        the store. A wrong password is 401 with a generic problem, never hidden as
+        404; attempts are rate limited. Unlocking does not write.
+      operationId: unlockServer
+      requestBody:
+        required: true
+        content:
+          application/ld+json:
+            schema: {$ref: "#/components/schemas/PasswordInput"}
+      responses:
+        "200":
+          description: The server, now unlocked
+          headers:
+            ETag: {$ref: "#/components/headers/ETag"}
+            Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}
+          content:
+            application/ld+json:
+              schema: {$ref: "#/components/schemas/Server"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+        "413": {$ref: "#/components/responses/Problem"}
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
+
+  /server/save:
+    post:
+      tags: [server]
+      summary: Retry saving the record to the encrypted file
+      description: |
+        Owner only, local only. Retries a failed persist; the RAM store is still
+        alive. Not useful after a restart, when the page asks for the password
+        instead. A second call answers 409. Requires If-Match on the current
+        GET /server ETag.
+      operationId: saveServer
+      parameters:
+        - {$ref: "#/components/parameters/ifMatch"}
+      responses:
+        "200":
+          description: The server, now saved
+          headers:
+            ETag: {$ref: "#/components/headers/ETag"}
+            Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}
+          content:
+            application/ld+json:
+              schema: {$ref: "#/components/schemas/Server"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+        "412": {$ref: "#/components/responses/Problem"}
+        "428": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
+
+  /server/demo:
+    post:
+      tags: [server]
+      summary: Keep the record in memory as a demo store
+      description: |
+        Owner only, local only, when the server has demo data. Marks the store as
+        a demo store: no password, RAM only, records are lost when the server
+        stops. Refused with 409 when the record holds real data.
+      operationId: useDemoStore
+      responses:
+        "200":
+          description: The server, now a demo store
+          headers:
+            ETag: {$ref: "#/components/headers/ETag"}
+            Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}
+          content:
+            application/ld+json:
+              schema: {$ref: "#/components/schemas/Server"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
+
   /demo/profile:
     post:
       tags: [demo]
       summary: Load the demo profile into the owner's empty record
       description: |
-        Demo mode only (`serve --demo`) and only when the server has demo data. Writes the demo profile (an identity,
+        Demo store only (`POST /server/demo`) and only when the server has demo data. Writes the demo profile (an identity,
         occupations held, practices and a view, as the project's test record states them) into the record of the owner,
         through the same rules as any other write, and answers when it is done. Refused with 409 when the record already
         holds an occupation held, a practice, an identity or a view: the profile is never added to a record. Elsewhere
@@ -104,6 +227,8 @@ paths:
             schema: {$ref: "#/components/schemas/DemoProfileInput"}
       responses:
         "200":
+          headers:
+            Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}
           description: The profile is loaded
           content:
             application/ld+json:
@@ -112,6 +237,7 @@ paths:
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
         "409": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /persons/{personId}:
     parameters:
@@ -129,6 +255,7 @@ paths:
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /persons/{personId}/occupations:
     parameters:
@@ -150,6 +277,7 @@ paths:
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
     post:
       tags: [facts]
       summary: Create an occupation held, status proposed
@@ -165,6 +293,7 @@ paths:
         "201":
           description: Created, status proposed
           headers:
+            Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}
             Location: {$ref: "#/components/headers/Location"}
           content:
             application/ld+json:
@@ -173,6 +302,7 @@ paths:
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
         "413": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /occupations/{factId}:
     parameters:
@@ -192,6 +322,7 @@ paths:
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
     patch:
       tags: [facts]
       summary: Edit an occupation, accept or reject it. Owner only
@@ -205,6 +336,8 @@ paths:
             schema: {$ref: "#/components/schemas/OccupationReview"}
       responses:
         "200":
+          headers:
+            Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}
           description: The occupation, as changed
           content:
             application/ld+json:
@@ -215,6 +348,7 @@ paths:
         "409": {$ref: "#/components/responses/Problem"}
         "412": {$ref: "#/components/responses/Problem"}
         "413": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
     delete:
       tags: [facts]
@@ -232,11 +366,12 @@ paths:
           description: With practices=move, the occupation held they move to, by its @id or its UUID
           schema: {$ref: "#/components/schemas/Reference"}
       responses:
-        "204": {description: Deleted}
+        "204": {description: Deleted, headers: {Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}}}
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
         "409": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /persons/{personId}/practices:
     parameters:
@@ -258,6 +393,7 @@ paths:
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
     post:
       tags: [facts]
       summary: Create a practice, status proposed
@@ -273,6 +409,7 @@ paths:
         "201":
           description: Created, status proposed
           headers:
+            Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}
             Location: {$ref: "#/components/headers/Location"}
           content:
             application/ld+json:
@@ -281,6 +418,7 @@ paths:
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
         "413": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /practices/{factId}:
     parameters:
@@ -300,6 +438,7 @@ paths:
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
     patch:
       tags: [facts]
       summary: Edit a practice, accept or reject it. Owner only
@@ -313,6 +452,8 @@ paths:
             schema: {$ref: "#/components/schemas/PracticeReview"}
       responses:
         "200":
+          headers:
+            Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}
           description: The practice, as changed
           content:
             application/ld+json:
@@ -323,6 +464,7 @@ paths:
         "409": {$ref: "#/components/responses/Problem"}
         "412": {$ref: "#/components/responses/Problem"}
         "413": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
     delete:
       tags: [facts]
@@ -331,10 +473,11 @@ paths:
       operationId: deletePractice
       security: [{}, {readerToken: []}]
       responses:
-        "204": {description: Deleted}
+        "204": {description: Deleted, headers: {Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}}}
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /persons/{personId}/identities:
     parameters:
@@ -352,6 +495,7 @@ paths:
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
     post:
       tags: [identities]
       summary: Add an identity, e.g. the name and contact on a CV
@@ -365,6 +509,7 @@ paths:
         "201":
           description: Created
           headers:
+            Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}
             Location: {$ref: "#/components/headers/Location"}
           content:
             application/ld+json:
@@ -373,6 +518,7 @@ paths:
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
         "413": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /persons/{personId}/identities/{identityId}:
     parameters:
@@ -391,6 +537,7 @@ paths:
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /persons/{personId}/preferences:
     parameters:
@@ -411,6 +558,7 @@ paths:
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
     patch:
       tags: [preferences]
       summary: Change preferences; a null value removes one
@@ -424,6 +572,8 @@ paths:
             schema: {$ref: "#/components/schemas/PreferencesInput"}
       responses:
         "200":
+          headers:
+            Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}
           description: Preferences, as changed
           content:
             application/ld+json:
@@ -433,6 +583,7 @@ paths:
         "404": {$ref: "#/components/responses/Problem"}
         "412": {$ref: "#/components/responses/Problem"}
         "413": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /persons/{personId}/consents:
     parameters:
@@ -450,6 +601,7 @@ paths:
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
     post:
       tags: [consents]
       summary: Give a consent, for one subject or by default for a whole kind. Grants record their own
@@ -463,6 +615,7 @@ paths:
         "201":
           description: Given
           headers:
+            Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}
             Location: {$ref: "#/components/headers/Location"}
           content:
             application/ld+json:
@@ -471,6 +624,7 @@ paths:
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
         "413": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /consents/{consentId}:
     parameters:
@@ -488,6 +642,7 @@ paths:
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
     delete:
       tags: [consents]
       summary: Withdraw a consent. It stays listed, with the date it was withdrawn
@@ -495,6 +650,8 @@ paths:
       operationId: withdrawConsent
       responses:
         "200":
+          headers:
+            Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}
           description: The consent, withdrawn
           content:
             application/ld+json:
@@ -503,6 +660,7 @@ paths:
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
         "409": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /persons/{personId}/views:
     parameters:
@@ -520,6 +678,7 @@ paths:
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
     post:
       tags: [views]
       summary: Create a view
@@ -533,6 +692,7 @@ paths:
         "201":
           description: Created
           headers:
+            Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}
             Location: {$ref: "#/components/headers/Location"}
           content:
             application/ld+json:
@@ -541,6 +701,7 @@ paths:
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
         "413": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /views/{viewId}:
     parameters:
@@ -560,6 +721,7 @@ paths:
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
     put:
       tags: [views]
       summary: Edit a view; views are not facts
@@ -573,6 +735,8 @@ paths:
             schema: {$ref: "#/components/schemas/ViewInput"}
       responses:
         "200":
+          headers:
+            Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}
           description: Replaced
           content:
             application/ld+json:
@@ -583,6 +747,7 @@ paths:
         "412": {$ref: "#/components/responses/Problem"}
         "413": {$ref: "#/components/responses/Problem"}
         "428": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /views/{viewId}/facts:
     parameters:
@@ -610,6 +775,7 @@ paths:
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /views/{viewId}/resume:
     parameters:
@@ -638,6 +804,7 @@ paths:
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /persons/{personId}/grants:
     parameters:
@@ -655,6 +822,7 @@ paths:
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
     post:
       tags: [grants]
       summary: Give a grantee access to views, the right to propose facts, or both. Records the owner's consents
@@ -669,6 +837,7 @@ paths:
         "201":
           description: Created. With method bearer, the token is in this response only
           headers:
+            Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}
             Location: {$ref: "#/components/headers/Location"}
           content:
             application/ld+json:
@@ -678,6 +847,7 @@ paths:
         "404": {$ref: "#/components/responses/Problem"}
         "413": {$ref: "#/components/responses/Problem"}
         "501": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /views/{viewId}/grants:
     parameters:
@@ -695,6 +865,7 @@ paths:
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
     post:
       tags: [grants]
       summary: Give a reader access to this view. Same grant as the person-level call, with `views` defaulting to this view
@@ -709,6 +880,7 @@ paths:
         "201":
           description: Created. With method bearer, the token is in this response only
           headers:
+            Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}
             Location: {$ref: "#/components/headers/Location"}
           content:
             application/ld+json:
@@ -718,6 +890,7 @@ paths:
         "404": {$ref: "#/components/responses/Problem"}
         "413": {$ref: "#/components/responses/Problem"}
         "501": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /grants/{grantId}:
     parameters:
@@ -735,6 +908,7 @@ paths:
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
     patch:
       tags: [grants]
       summary: Revoke a grant, or change when it expires. Revoking is final and withdraws its consents
@@ -748,6 +922,8 @@ paths:
             schema: {$ref: "#/components/schemas/GrantChange"}
       responses:
         "200":
+          headers:
+            Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}
           description: The grant, as changed
           content:
             application/ld+json:
@@ -758,6 +934,7 @@ paths:
         "409": {$ref: "#/components/responses/Problem"}
         "412": {$ref: "#/components/responses/Problem"}
         "413": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /grants/{grantId}/access-log:
     parameters:
@@ -775,6 +952,7 @@ paths:
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /reference/skills:
     get:
@@ -792,6 +970,7 @@ paths:
               schema: {$ref: "#/components/schemas/SkillCandidateList"}
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /reference/concepts:
     get:
@@ -809,6 +988,7 @@ paths:
               schema: {$ref: "#/components/schemas/ConceptCandidateList"}
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
 components:
   parameters:
@@ -867,6 +1047,9 @@ components:
       schema: {type: string}
     CacheControl:
       schema: {type: string}
+    TabellionSaved:
+      description: "true when the current state is on disk, false when it is only in RAM"
+      schema: {type: boolean}
 
   securitySchemes:
     readerToken:
@@ -877,6 +1060,20 @@ components:
   responses:
     Problem:
       description: RFC 9457 problem details
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problem"}
+    ServiceUnavailable:
+      description: The store is locked or its key is unavailable; problem type store-locked or key-unavailable
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problem"}
+    TooManyRequests:
+      description: Too many password attempts; wait and retry
+      headers:
+        Retry-After:
+          schema: {type: integer}
+          description: Seconds to wait before retrying
       content:
         application/problem+json:
           schema: {$ref: "#/components/schemas/Problem"}
@@ -964,24 +1161,47 @@ components:
 
     Server:
       x-actions:
-        - {type: CreateAction, name: Load the demo profile, method: POST, target: /demo/profile, contentType: application/ld+json, input: DemoProfileInput, when: the server runs in demo mode with demo data and the owner's record holds no occupation held and no practice and no identity and no view}
+        - {type: CreateAction, name: Set the store password, method: POST, target: /server/password, contentType: application/ld+json, input: PasswordInput, when: "the store is in memory, holds no demo data, and no password is set"}
+        - {type: CreateAction, name: Unlock the store, method: POST, target: /server/unlock, contentType: application/ld+json, input: PasswordInput, when: the store is an encrypted file and is locked}
+        - {type: CreateAction, name: Save the record, method: POST, target: /server/save, when: a password is set and the file is not yet written}
+        - {type: CreateAction, name: Keep as a demo store, method: POST, target: /server/demo, when: "the server is local, has demo data, and the record holds nothing"}
+        - {type: CreateAction, name: Load the demo profile, method: POST, target: /demo/profile, contentType: application/ld+json, input: DemoProfileInput, when: the store is a demo store and the owner's record holds no occupation held and no practice and no identity and no view}
       allOf:
         - $ref: "#/components/schemas/Resource"
         - type: object
           required: [demo, storage]
           properties:
             demo:
-              description: Demo mode, without login; not for production
+              description: The store is a demo store; no password, RAM only, lost when the server stops
               type: boolean
             storage:
               description: Where the records are stored
               type: object
-              required: [kind]
+              required: [kind, saved, locked]
               properties:
-                kind: {type: string, enum: [docker-volume, path, memory], description: "memory: records are lost when the server stops"}
-                volume: {type: [string, "null"], description: "docker-volume: the volume name"}
-                project: {type: [string, "null"], description: "docker-volume: the compose project name"}
-                path: {type: [string, "null"], description: "path: the data directory"}
+                kind: {type: string, enum: [path, memory], description: "path: an encrypted file under the data directory; memory: RAM"}
+                path: {type: [string, "null"], description: "path: the data directory; null in memory"}
+                saved: {type: boolean, description: "false while the record is only in RAM"}
+                locked: {type: boolean, description: "true when the key is not available; unlock first"}
+            deployment:
+              type: object
+              description: How the server runs; informational, owner only. Absent when not a container.
+              properties:
+                kind: {type: string, enum: [docker-volume]}
+                volume: {type: [string, "null"]}
+                project: {type: [string, "null"]}
+
+    PasswordInput:
+      description: The store passphrase. Never stored, never logged
+      type: object
+      required: [password]
+      additionalProperties: false
+      properties:
+        password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          writeOnly: true
 
     DemoProfileInput:
       description: Empty. The profile is the server's own

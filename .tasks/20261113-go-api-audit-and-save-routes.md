@@ -301,3 +301,14 @@ sed -n '965,990p' /repo/api/openapi.yaml
 ```
 
 Not run: `make test`, `make e2e-all` (no Go toolchain on PATH; the contract and the image were checked as above; the last recorded `make e2e-all` is green).
+
+## Implementation (2026-11-14)
+
+The contract is now synced and the four routes exist. The core implements the
+lifecycle in `internal/adapter/store`, the envelope key header in
+`internal/adapter/sqlite`, the first-use in-memory SQLite store, the locked
+start, the explicit demo store, and the `Tabellion-Saved` / ETag / 503 rules.
+`go test ./...` and `go test -tags e2e ./e2e` pass; the image
+`tabellion:d213894-dirty` (24.4 MB) starts and its first-save, restart-locked
+and unlock flow was smoke-tested on a named volume. The implementation task is
+`/reference/tabellion-core/.tasks/20261114-save-path-implementation.md`.
