@@ -177,6 +177,12 @@ passphrase, not the web login (ADR-0016).
   A database without a header is an old raw-key store: the server refuses it and
   never overwrites it (ADR-0045). A crash between the renames loses the RAM data;
   the page says so.
+- The password and save routes require `If-Match` on the `GET /server` ETag:
+  412 when stale, 428 when missing. The one-time state also answers 409, so a
+  second tab cannot corrupt the store. A reverse proxy must pass `ETag` and
+  `If-Match` unchanged; the server sends `Cache-Control: private, no-cache,
+  no-transform` so a proxy does not silently change the representation. A
+  stripped header fails loudly instead of dropping the guard.
 - The transition takes the write lock: copy, swap the connection, release.
   In-flight requests wait.
 

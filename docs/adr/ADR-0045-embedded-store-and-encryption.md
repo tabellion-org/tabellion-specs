@@ -120,8 +120,12 @@ PostgreSQL later — are not kept.
 - 2026-11-13, by the owner: there is no migration from the raw-key format. The
   project has never run outside development and no store exists. The new code
   detects an old `Records.sqlite` without a key header and refuses to open it,
-  with a backup warning; it never writes or converts it. A migration is out of
-  scope.
+  with a backup warning; it never writes or converts it. A conversion of the old
+  format is out of scope.
+- 2026-11-14, by the owner: "no migration" means the old raw-key **data
+  format**, not schema version migrations. Schema migrations remain the normal
+  forward path when the schema changes; there is no data to migrate today
+  because the project has never run outside development.
 
 ## Next steps
 

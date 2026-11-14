@@ -34,7 +34,7 @@ Done before any code:
 - Core `docs/baseline.md`: historical banner.
 - Spec `ADR-0029`: amendment to v0.37.0 or later; `ADR-0035`: amendment to per-file DEKs and local plaintext preferences; index statuses.
 
-Still open: the contract/OpenAPI (D3) waits for the ETag, docker-volume and `/healthz` choices; the code comments (D7) change with the code; the AgDR files (D5) wait for the owner's numbering choice. D6 is history and stays.
+Still open: the contract/OpenAPI (D3) is ready to change now that ETags and the Docker volume are settled; the code comments (D7) change with the code; the AgDR files (D5) wait for the owner's numbering choice. D6 is history and stays.
 
 ## What I read
 
@@ -118,13 +118,13 @@ All routes are owner-only. A reader, or a non-owner socket peer, gets 404 (the e
 
 | Route | Request | Success | Errors | Notes |
 |---|---|---|---|---|
-| `GET /api/server` | — | 200 `Server` | 401, 404 | Existing. Add `storage.saved`, `storage.locked`; `demo` now means the store is demo. No ETag: the owner removed ETags from the contract. |
-| `POST /api/server/password` | `PasswordInput` | 200 `Server` | 400 empty, 401/404 not owner, 409 already set, 503 persist failed | One-time transition. Derive KEK, generate DEK, write the temp header and database, rename the header first, copy RAM DB, swap, clear `saved=false`. Never store or log the password. No `If-Match`; a second attempt is 409. |
+| `GET /api/server` | — | 200 `Server` | 401, 404 | Existing. Add `storage.saved`, `storage.locked`; `demo` now means the store is demo. `ETag` covers the state. |
+| `POST /api/server/password` | `PasswordInput` + `If-Match` | 200 `Server` | 400 empty, 401/404 not owner, 409 already set, 412/428 If-Match, 503 persist failed | One-time transition. Derive KEK, generate DEK, write the temp header and database, rename the header first, copy RAM DB, swap, clear `saved=false`. Never store or log the password. A second attempt is 409. |
 | `POST /api/server/unlock` | `PasswordInput` | 200 `Server` | 401 wrong password, 404 no file/not owner, 409 already unlocked, 429 throttled, 503 IO | Wrong password is 401 with a generic detail; it must not be hidden as 404 (A7). Rate limit attempts. |
-| `POST /api/server/save` | empty | 200 `Server` | 404 hosted, 409 no password/already saved/locked, 503 | Retry after a failed persist; the RAM store is still alive. Not useful after a restart; the page says so. No `If-Match`; a second attempt is 409. |
+| `POST /api/server/save` | empty + `If-Match` | 200 `Server` | 404 hosted, 409 no password/already saved/locked, 412/428 If-Match, 503 | Retry after a failed persist; the RAM store is still alive. Not useful after a restart; the page says so. A second attempt is 409. |
 | `POST /api/server/demo` | empty | 200 `Server` | 404 no demo data/not local, 409 a file or real data exists, 503 | Opens a new RAM store tagged demo. Then `POST /demo/profile` loads the profile. Guard: never replace a record that holds something. |
 
-The owner removed ETags from the contract: the new routes carry no `If-Match` and `GET /server` has no `ETag`. The one-time transitions are guarded by the state: a second password or save answers 409, and the UI refreshes `GET /server`. The existing record and view ETags are a separate decision; this task does not remove them.
+The owner keeps ETags (2026-11-14): the new password and save routes require `If-Match` on the `GET /server` ETag; 412 when stale, 428 when missing. The one-time transitions also answer 409, so the state guard does not depend on the header alone. The existing record and view ETags stay. A reverse proxy must pass `ETag` and `If-Match` unchanged; a stripped header fails loudly as 428/412 instead of dropping the guard. Send `Cache-Control: private, no-cache, no-transform` so a transforming proxy does not silently change the representation.
 
 The contract additions:
 
@@ -151,9 +151,16 @@ The contract additions:
                 path: {type: [string, "null"]}
                 saved: {type: boolean, description: "false while the record is only in RAM"}
                 locked: {type: boolean, description: "true when the key is not available; unlock first"}
+            deployment:
+              type: object
+              description: "How the server runs; informational, owner only"
+              properties:
+                kind: {type: string, enum: [docker-volume]}
+                volume: {type: [string, "null"]}
+                project: {type: [string, "null"]}
 ```
 
-The owner wants to communicate the Docker volume without making it a storage kind. `storage.kind` stays `path` or `memory`; move `volume` and `project` to an optional `deployment` member of the owner-only `Server` (recommended) or a minimal `/healthz`; the owner is deciding. Add a `503` response component and reference it from every store operation; the owner accepted that breadth. Add the Server `x-actions` for the five transitions in the one-line flow style that `actions_test.go` parses.
+The owner accepted the Docker volume in an optional `deployment` member of `GET /server` (2026-11-14); `storage.kind` stays `path` or `memory`. No `/healthz` is needed for deployment information; if a health probe is added, it is liveness only, outside this contract. Add a `503` response component and reference it from every store operation; the owner accepted that breadth. Add the Server `x-actions` for the five transitions in the one-line flow style that `actions_test.go` parses. Add `ETag` to the `GET /server` 200 and `If-Match` to the password and save routes.
 
 The "a write answers saved: false" requirement (ADR-0043:92) has no contract expression today. The owner chose a reusable `Tabellion-Saved: true|false` response header on every write and store transition, read by the UI.
 
@@ -247,26 +254,23 @@ Each step is a commit; the owner pushes. No history rewrite.
 
 - **Persist is unproven.** The backup API or `VACUUM INTO` may not write through the Adiantum VFS. Spike first; fall back to a row copy in the adapter, never a second domain model.
 - **Crash during the first save.** RAM is the only copy until the file is durable. Write temp database and temp header, fsync both, rename the header first, then the database. A header without a database is an incomplete save and is removed; a database without a header is an old store and is refused. A crash before the renames loses the RAM; that is the accepted ADR-0043 window.
-- **Existing raw-key stores.** None exist: the project has never run outside development (owner, 2026-11-13). There is no migration. The new code detects a `Records.sqlite` without a key header and refuses it with a backup warning; it never writes or converts it. ADR-0045 records the decision.
+- **Existing raw-key stores.** None exist: the project has never run outside development (owner, 2026-11-13). There is no data-format migration. The new code detects a `Records.sqlite` without a key header and refuses it with a backup warning; it never writes or converts it. ADR-0045 records the decision. This is not a schema version migration; schema migrations remain normal when the schema changes.
 - **Locked start person.** The key header or a plaintext owner sidecar must carry the person id. If neither is acceptable, `--person` becomes mandatory at every start (bad friction).
-- **Contract churn.** The owner accepted 503 on every store operation and `Tabellion-Saved` on every write; the diff is large but mechanical. The owner also removed ETags from the contract: the new routes carry no `If-Match`. The existing record ETags stay until a separate decision.
+- **Contract churn.** The owner accepted 503 on every store operation, `Tabellion-Saved` on every write, and ETags. The new password and save routes require `If-Match`; the existing record and view ETags stay. The diff is large but mechanical. A reverse proxy that strips `ETag`/`If-Match` fails loudly as 428/412; the server sends `Cache-Control: private, no-cache, no-transform`.
 - **Demo removal.** `--demo` currently makes `make run` frictionless and gives every TCP request owner rights. Removing it changes the developer flow and the Test page; `tabellion ui` is the replacement. If `make run` must stay a one-liner, it can call `tabellion ui --no-open` and print the login URL.
-- **`docker-volume` removal** may break a Docker deployment that expects `volume`/`project`. The Go code never emits them; check the image entrypoint before removing. The owner wants to keep communicating the volume; the proposed home is an optional `deployment` member on `GET /server`, not `storage.kind`.
+- **`docker-volume` removal** may break a Docker deployment that expects `volume`/`project`. The Go code never emits them; check the image entrypoint before removing. The owner accepted an optional `deployment` member on `GET /server`; `storage.kind` stays `path` or `memory`.
 - **Argon2id cost** must be measured on the six targets. 64 MiB × 3 iterations is a sane default; put the parameters in the header so they can change. The unlock is per start, not per request.
 - **Password handling.** Go strings cannot be zeroed reliably; keep the password only in the request body and the provider's memory for the duration of the derive, never in logs, errors, URLs or the UI's storage. The HTTP error log must not wrap the password.
 - **Write lock move.** Removing `s.writes` is a behavior change for the handlers; do it with the app lock in the same commit and run the concurrency tests. Do not leave two locks with an unclear order.
 
-### Answers (2026-11-13)
+### Answers (2026-11-13 and 2026-11-14)
 
 - **1A.** State plus four transitions; no location chooser. The data directory stays a server flag.
 - **2A.** `Tabellion-Saved` response header on every write and store transition.
 - **3.** 503 on every store operation. The flow, the state table and the route/status table are in ADR-0043, "Save path flow (2026-11-13)".
+- **4.** ETags stay. The new password and save routes require `If-Match`; the existing record and view ETags stay. The Docker volume moves to an optional `deployment` member of `GET /server`; no `/healthz` for deployment.
 - **Hosted key failure.** 503 for a missing service key at boot, per ADR-0043; no fail-fast.
-- **5.** The project has never run outside development; no data exists. No migration: old raw-key stores are refused, never overwritten (ADR-0045, amendment).
-
-### Open question for the owner
-
-4. **ETags, docker volume and `/healthz`.** The owner removed ETags from the contract; the new routes carry no `If-Match`, and `GET /server` has no `ETag`. The existing record and view ETags are a separate, breaking decision. The Docker volume should not stay in `storage.kind`; the agent proposes an optional `deployment` member on the owner-only `GET /server` and a minimal, unauthenticated `/healthz` for liveness only. The owner is deciding; the contract waits for that answer.
+- **5.** The project has never run outside development; no data exists. No migration of the old raw-key data format: old stores are refused, never overwritten (ADR-0045, amendment). This is not a schema version migration; schema migrations remain normal.
 
 Can follow, with defaults:
 
