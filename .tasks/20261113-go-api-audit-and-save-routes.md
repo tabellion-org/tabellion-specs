@@ -279,6 +279,13 @@ Can follow, with defaults:
 8. **Passphrase policy.** No strength rule beyond non-empty for now, with a UI meter and Argon2id in the header; no recovery. Or set a minimum length. The owner decides; the security review gets the choice.
 9. **`init`.** Keep it for hosted/scripted provisioning (service key) and drop it from the local path (the first save creates the store), or keep a local form that prompts for the passphrase.
 
+## Build and contract validation (2026-11-14)
+
+- The proposed contract validates as OpenAPI 3.1 (`openapi-spec-validator`): 27 paths, 42 operations.
+- The project's `oapi-codegen` v2.8.1 accepts it and generates 8,971 lines.
+- The working image `tabellion:d213894` was built from the current main and starts (`running=true`, exit 0). It uses the current contract: the four Save path routes are not in it.
+- Syncing the proposed contract without the handlers would break the build: the generated `ServerInterface` gains `setServerPassword`, `unlockServer`, `saveServer` and `useDemoStore`, and the `Server` does not implement them. The contract stays proposed until the handlers exist.
+
 ## Evidence commands
 
 ```sh
@@ -293,4 +300,4 @@ sed -n '135,178p' /reference/tabellion-core/internal/http/reply.go
 sed -n '965,990p' /repo/api/openapi.yaml
 ```
 
-Not run: `make test`, `make e2e-all` (no Go toolchain here; the last recorded run is green, see above).
+Not run: `make test`, `make e2e-all` (no Go toolchain on PATH; the contract and the image were checked as above; the last recorded `make e2e-all` is green).
