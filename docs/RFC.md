@@ -157,7 +157,8 @@ How a person presents themself to a reader. A server MUST support several identi
 | Field | Type | Requirement |
 |---|---|---|
 | occupation | uri | optional; an ESCO occupation |
-| label | string | required; as stated, e.g. "Backend developer, ACME" |
+| label | string | required; as stated, e.g. "Backend developer" |
+| organisation | string | optional; where it was held: an employer, a school, a club, a project or a group |
 | kind | work, pleasure, study | required |
 | from | date | required |
 | to | date | optional; absent: ongoing |

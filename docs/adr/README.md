@@ -54,6 +54,8 @@ record.
 | [0043](ADR-0043-first-use-and-owner-password.md) | First use and the owner password | backend | Accepted |
 | [0044](ADR-0044-key-management-for-encrypted-stores.md) | Key management for encrypted stores | backend | Accepted |
 | [0045](ADR-0045-embedded-store-and-encryption.md) | Embedded store and encryption | backend | Accepted; replaces ADR-0022 |
+| [0046](ADR-0046-unstemmed-prefix-index.md) | Unstemmed prefix index for ESCO search | backend | Accepted |
+| [0047](ADR-0047-data-folder-and-uninstall.md) | A data folder by default, and uninstall | backend | Accepted |
 
 ## Superseded
 

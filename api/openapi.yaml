@@ -972,6 +972,24 @@ paths:
         "401": {$ref: "#/components/responses/Problem"}
         "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
+  /reference/occupations:
+    get:
+      tags: [reference]
+      summary: Search ESCO occupations
+      operationId: searchOccupations
+      parameters:
+        - {$ref: "#/components/parameters/q"}
+        - {$ref: "#/components/parameters/language"}
+      responses:
+        "200":
+          description: Ranked candidates
+          content:
+            application/ld+json:
+              schema: {$ref: "#/components/schemas/OccupationCandidateList"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
+
   /reference/concepts:
     get:
       tags: [reference]
@@ -1152,6 +1170,7 @@ components:
         - {type: ViewAction, name: My preferences, method: GET, target: "/persons/{personId}/preferences"}
         - {type: ViewAction, name: My consents, method: GET, target: "/persons/{personId}/consents"}
         - {type: SearchAction, name: Find an ESCO skill, method: GET, target: "/reference/skills{?q,language}"}
+        - {type: SearchAction, name: Find an ESCO occupation, method: GET, target: "/reference/occupations{?q,language}"}
         - {type: SearchAction, name: Find a Wikidata concept, method: GET, target: "/reference/concepts{?q,language}"}
       allOf:
         - $ref: "#/components/schemas/Resource"
@@ -1177,12 +1196,15 @@ components:
             storage:
               description: Where the records are stored
               type: object
-              required: [kind, saved, locked]
+              required: [kind, saved, locked, canSave]
               properties:
                 kind: {type: string, enum: [path, memory], description: "path: an encrypted file under the data directory; memory: RAM"}
                 path: {type: [string, "null"], description: "path: the data directory; null in memory"}
                 saved: {type: boolean, description: "false while the record is only in RAM"}
                 locked: {type: boolean, description: "true when the key is not available; unlock first"}
+                canSave: {type: boolean, description: "true when a data folder is known and the first save can write; false for a demo store, which is never written"}
+                reason: {type: [string, "null"], description: "Why canSave is false; absent when it is true"}
+                volatile: {type: boolean, description: "true when the data folder is on a filesystem lost at reboot; absent when unknown or false"}
             deployment:
               type: object
               description: How the server runs; informational, owner only. Absent when not a container.
@@ -1290,6 +1312,9 @@ components:
           description: ESCO occupation
           oneOf: [{$ref: "#/components/schemas/Uri"}, {type: "null"}]
         label: {type: string}
+        organisation:
+          description: "Where it was held: an employer, a school, a club, a project or a group"
+          type: [string, "null"]
         kind: {type: string, enum: [work, pleasure, study]}
         from: {$ref: "#/components/schemas/PartialDate"}
         to: {oneOf: [{$ref: "#/components/schemas/PartialDate"}, {type: "null"}]}
@@ -1362,6 +1387,7 @@ components:
           properties:
             occupation: {oneOf: [{$ref: "#/components/schemas/Uri"}, {type: "null"}]}
             label: {type: string}
+            organisation: {type: [string, "null"]}
             kind: {type: string, enum: [work, pleasure, study]}
             from: {$ref: "#/components/schemas/PartialDate"}
             to: {oneOf: [{$ref: "#/components/schemas/PartialDate"}, {type: "null"}]}
@@ -1694,6 +1720,14 @@ components:
     SkillCandidateList:
       x-actions:
         - {type: SearchAction, name: Search ESCO skills again, method: GET, target: "/reference/skills{?q,language}"}
+      allOf:
+        - $ref: "#/components/schemas/Resource"
+        - type: object
+          properties:
+            items: {type: array, items: {$ref: "#/components/schemas/Candidate"}}
+    OccupationCandidateList:
+      x-actions:
+        - {type: SearchAction, name: Search ESCO occupations again, method: GET, target: "/reference/occupations{?q,language}"}
       allOf:
         - $ref: "#/components/schemas/Resource"
         - type: object
