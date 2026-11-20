@@ -4,6 +4,10 @@
 - Date: 2026-11-20
 - Drafted by: agent (OpenCode, DeepSeek V4.1 Flash 1017)
 
+> Amendment 2026-11-20: Wikidata is on by default; `--wikidata-online=false`
+> (or `WIKIDATA=0` in `make run`) opts out. This replaces the offline default
+> in the Next steps. The owner's words: "wikidata should be default on".
+
 ## Context
 
 `make run` with no `DATA_DIR` starts `tabellion ui --demo` with no data
@@ -172,10 +176,11 @@ The owner's words and the reasons he gives:
   host folder or the Docker volume. Refuse while a server holds the lock.
   `make uninstall` removes the named volume after the CLI succeeds and no
   container uses it; `DRY_RUN=1` prints the `docker volume rm`.
-- **`make run`.** Keep Wikidata offline unless `WIKIDATA=1`, as for `DATA_DIR`.
-  A saved store in the default folder starts locked, and the demo is no longer
-  offered: `make run` stops being a demo once something is saved. A second
-  server on the same machine now fails on the lock; say so.
+- **`make run`.** Wikidata is online by default; `WIKIDATA=0` (or
+  `--wikidata-online=false`) stays offline. A saved store in the default folder
+  starts locked, and the demo is no longer offered: `make run` stops being a
+  demo once something is saved. A second server on the same machine now fails
+  on the lock; say so.
 - **Tests.** Add uninstall E2E (dry-run, delete, second run, lock refusal,
   reference kept with `--keep-reference`), the fresh-volume Docker test, and a
   whole-object `storage` contract test. Update the harness so no test shares a
