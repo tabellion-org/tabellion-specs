@@ -1188,11 +1188,38 @@ components:
       allOf:
         - $ref: "#/components/schemas/Resource"
         - type: object
-          required: [demo, storage]
+          required: [demo, storage, version, hosted, externalServices]
           properties:
             demo:
               description: The store is a demo store; no password, RAM only, lost when the server stops
               type: boolean
+            version:
+              description: The version of this server as built; dev when built without one. Not the contract version (info.version)
+              type: string
+              minLength: 1
+            hosted:
+              description: "true: the store opens with a key the service holds, not the owner's password. The owner sets no password here and the operator of the service can read the record (ADR-0044)"
+              type: boolean
+            externalServices:
+              description: Outside services this server can call, each on or off. [] when it has none
+              type: array
+              items:
+                type: object
+                required: [service, sends, enabled, host, loopback]
+                properties:
+                  service: {type: string, enum: [wikidata, embeddings]}
+                  sends:
+                    type: array
+                    items: {type: string, enum: [search-words, item-numbers, language-tags, record-texts]}
+                  enabled:
+                    type: boolean
+                    description: The flag is given, so the server may call it. Not proof that a call was made or that the process answers
+                  host:
+                    type: [string, "null"]
+                    description: Host of the address called, without port; null when no address is configured
+                  loopback:
+                    type: [boolean, "null"]
+                    description: The address is localhost or a loopback IP, checked at start. Not proof that the process runs on this machine
             storage:
               description: Where the records are stored
               type: object
