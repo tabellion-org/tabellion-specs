@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-22
+- Amended: 2026-11-22 (the owner removed the `ui` subcommand; the UI is the default; the data folder and port come from a static settings file)
 - Drafted by: agent (OpenCode, DeepSeek V4.1 Flash 1017)
 
 ## Context
@@ -9,8 +10,8 @@
 The owner's first real install is one binary at `/usr/local/bin/tabellion`.
 Running it alone in a plain container showed three gaps: `/ui/` is 404 because
 the UI is not in the binary (ADR-0016/ADR-0042), the ESCO searches return an
-empty list because `reference.db` is not there, and `tabellion ui` picks a
-random port so a bookmark and its session cookie break.
+empty list because `reference.db` is not there, and the default command picks
+a random port so a bookmark and its session cookie break.
 
 Measured on `bin/tabellion` of `f30a534`: the binary is static, SQLite is pure
 Go, and nothing else is needed to run it. The UI build is 364 KB, the binary
@@ -23,6 +24,23 @@ This amends ADR-0016 (the GUI is actually in the binary), ADR-0003 (ESCO is
 embedded, with its licence), ADR-0042 (the UI build feeds an embedding
 package), ADR-0020 (which targets are published) and ADR-0047 (the reference
 database of the default data folder).
+
+## Amendment (owner, 2026-11-22)
+
+The owner: "i don't want 'ui', it's the default." The `ui` subcommand is
+therefore removed. Running `tabellion` with no subcommand opens the UI;
+`tabellion serve` stays the headless server. The data folder and the port come
+from a static settings file, not from a command name. This amendment removes
+the old `tabellion ui` subcommand; the text below is updated.
+
+The static settings file is `settings.json` in the platform configuration
+folder (`$XDG_CONFIG_HOME/tabellion/settings.json` on Linux,
+`%APPDATA%\tabellion\settings.json` on Windows,
+`~/Library/Application Support/tabellion/settings.json` on macOS). It holds
+`data_dir` and `port`. The server reads it at start and never writes it; an
+absent file or key uses the existing defaults (ADR-0047 for the data folder;
+8080 for the port). `--data-dir` and `--listen` stay as development
+overrides.
 
 ## Options
 
@@ -53,7 +71,7 @@ database of the default data folder).
 
 | Option | Issues | Impacts |
 |---|---|---|
-| A: `127.0.0.1:8080` for `tabellion ui`, failing with `--listen` when taken | 8080 is a common port; the message must give the way out | The bookmark and the session cookie survive a restart |
+| A: `127.0.0.1:8080` (or the `port` in `settings.json`) for the default UI, failing when the port is taken | 8080 is a common port; the message must give the way out | The bookmark and the session cookie survive a restart |
 | B: keep `127.0.0.1:0` (a free port) | The URL changes at every start; the bookmark and the cookie do not survive | No stable session |
 | C: a fixed port other than 8080 | Any fixed port can be taken; the number is arbitrary | Same as A with another number |
 
@@ -81,6 +99,9 @@ windows/amd64 as each passes the acceptance test), and A for the licence.
 
 Concretely:
 
+- The default command is the UI; there is no `ui` subcommand. The static
+  settings file sets `data_dir` and `port`; absent keys use the existing
+  defaults; `--data-dir` and `--listen` override them for development.
 - `make portable` builds the UI, compresses `esco-full/reference.db`
   (or `ESCO_DB=...`) into the embedding packages with the `portable` build tag,
   and builds the static binary with `CGO_ENABLED=0`. A plain `go build` has no
@@ -98,7 +119,7 @@ Concretely:
 - `tabellion version` prints the ESCO notice; `GET /server` states `licences`;
   the UI reads it for the About page and the footer.
 - The acceptance test is a plain Docker container, a non-root user, only the
-  binary at `/usr/local/bin/tabellion`: `tabellion ui --no-open` prints a link
+  binary at `/usr/local/bin/tabellion`: `tabellion --no-open` prints a link
   whose `/ui/` serves; a search for "soft" finds ESCO skills; the first save
   asks for a password; a restart asks to unlock.
 
@@ -126,8 +147,8 @@ the `portable` build tag differ.
 - `make run` stays as today: it builds `web-ui/app/dist` (Node in Docker) and
   passes `--ui-dir`; the database comes from `esco-full/reference.db`, the
   fixture or `reference fetch`.
-- `make build` builds the development binary; `tabellion ui --ui-dir ...` is
-  the local loop. A bare `tabellion ui` with no embedded UI says so and prints
+- `make build` builds the development binary; `tabellion --ui-dir ...` is
+  the local loop. A bare `tabellion` with no embedded UI says so and prints
   no dead link.
 - `make portable ESCO_DB=esco-full/reference.db` and `make portable-e2e` test
   the release path locally.
@@ -173,9 +194,11 @@ runs.
 
 ## Decision
 
-A for every choice: the UI is embedded; the ESCO database is embedded as a
-gzip and extracted on first use; a development build embeds none and answers
-503; `tabellion ui` defaults to `127.0.0.1:8080`; linux/amd64 is first, then
+A for every choice: the `ui` subcommand is removed and the default command is
+the UI; the UI is embedded; the ESCO database is embedded as a gzip and
+extracted on first use; a development build embeds none and answers
+503; the default command reads `settings.json` for the data folder and uses
+`127.0.0.1:8080` or its `port`; linux/amd64 is first, then
 linux/arm64, darwin/arm64 and windows/amd64 as each passes acceptance; and the
 licence is stated by `tabellion version` and `GET /server`. The CI ESCO
 database is a separate, checksummed build artifact; the portable job consumes
@@ -184,7 +207,8 @@ that artifact.
 ## Reason
 
 The owner's words, 2026-11-22: "A for all. CI db artifact to be provided as a
-different build artifact."
+different build artifact." The owner, same day, on the command: "i don't want
+'ui', it's the default."
 
 ## Next steps
 
@@ -194,3 +218,6 @@ different build artifact."
   CI artifact later. The 50-minute fetch is not part of a build.
 - Say which earlier ADRs the accepted decision amends; update their amendment
   lines and the index.
+- Remove the `ui` subcommand and make the UI the default command; add
+  `settings.json`; update the README, the Makefile, the tests and the portable
+  acceptance test.
