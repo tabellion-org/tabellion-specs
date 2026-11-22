@@ -56,6 +56,9 @@ record.
 | [0045](ADR-0045-embedded-store-and-encryption.md) | Embedded store and encryption | backend | Accepted; replaces ADR-0022 |
 | [0046](ADR-0046-unstemmed-prefix-index.md) | Unstemmed prefix index for ESCO search | backend | Accepted |
 | [0047](ADR-0047-data-folder-and-uninstall.md) | A data folder by default, and uninstall | backend | Accepted |
+| [0048](ADR-0048-public-documents-cors.md) | Cross-origin reads of the public documents | backend | Accepted |
+| [0049](ADR-0049-portable-single-binary.md) | One portable binary | backend | Accepted |
+| [0050](ADR-0050-persisted-access-requests.md) | Persisting access requests | backend | Accepted |
 
 ## Superseded
 
