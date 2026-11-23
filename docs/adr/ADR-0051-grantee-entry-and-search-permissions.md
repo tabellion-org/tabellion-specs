@@ -1,6 +1,6 @@
 # ADR-0051: What a grantee sees on the entry, and the reference searches
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-23
 - Drafted by: agent (OpenCode, DeepSeek V4.1 Flash 1017); decision and reason by owner
 
@@ -35,18 +35,26 @@ kinds the grant proposes, so a grant that proposes practices alone does not see
 
 ## Decision
 
-Awaiting the owner.
+A grantee may use the three reference searches. Its entry lists them, and the
+agent brief explains their URLs and querying. Option A is accepted: the person
+and author members, the searches, the public documents and the add actions of
+the kinds the grant proposes stay; the searches return only reference labels,
+never record data.
 
 ## Reason
 
-Awaiting the owner.
+The owner's words: "ok. Then yes, a grantee can use that. Or we can explain the
+urls and querying in the agent specs."
 
 ## Next steps
 
-- The owner accepts or changes the set; the code in `tabellion-core` commit
-  `9c1d6ee` implements A (the view-action fix for a grantee is in the follow-up
-  commit).
-- If A is accepted, the agent brief in the web UI must stop telling a grantee to
-  follow "My record": it follows the entry's person link and add actions.
-- If B is chosen, remove `person` and `author` from the grantee entry and the
-  contract; the add actions remain.
+- A is accepted; the code in `tabellion-core` commit `9c1d6ee` implements it (the
+  view-action fix for a grantee is in `0f4b56d`).
+- The agent brief in the web UI must stop telling a grantee to follow "My
+  record": it follows the entry's person link and add actions, and states the
+  three searches with their query:
+  `GET /api/reference/skills?q=<words>&language=<tag>`,
+  `GET /api/reference/occupations?q=<words>&language=<tag>` and
+  `GET /api/reference/concepts?q=<words>&language=<tag>`. `q` is required;
+  `language` is optional; each candidate has `id` (URI), `label` and
+  `description`.
