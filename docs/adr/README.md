@@ -59,6 +59,7 @@ record.
 | [0048](ADR-0048-public-documents-cors.md) | Cross-origin reads of the public documents | backend | Accepted |
 | [0049](ADR-0049-portable-single-binary.md) | One portable binary | backend | Accepted (amended 2026-11-22) |
 | [0050](ADR-0050-persisted-access-requests.md) | Persisting access requests | backend | Accepted |
+| [0051](ADR-0051-grantee-entry-and-search-permissions.md) | What a grantee sees on the entry, and the reference searches | backend | Proposed |
 
 ## Superseded
 
