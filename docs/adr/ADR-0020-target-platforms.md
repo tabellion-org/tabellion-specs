@@ -4,6 +4,10 @@
 - Date: 2026-10-21
 - Drafted by: agent (Claude Code, claude-opus-5-5); decision and reason by owner
 
+> Amendment 2026-11-22: the portable binary publishes linux/amd64 first, then
+> linux/arm64, darwin/arm64 and windows/amd64 as each passes acceptance
+> (ADR-0049).
+
 ## Context
 
 The target is to compile `tabellion` for Windows, macOS and Linux (APR-0004). The binary is a client and an auto-spawned server on a socket owned by the user (ADR-0012), with a web UI (ADR-0016). It needs a place for the socket, one for the data, and builds for each system.

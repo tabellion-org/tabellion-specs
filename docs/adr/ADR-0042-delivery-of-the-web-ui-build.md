@@ -4,6 +4,9 @@
 - Date: 2026-11-12
 - Drafted by: agent (OpenCode, DeepSeek V4.1 Flash Free); decision and reason by owner
 
+> Amendment 2026-11-22: the UI build feeds the embedding package of the
+> portable binary (ADR-0049).
+
 ## Context
 
 ADR-0016 puts the web UI in the server binary. ADR-0020 targets Windows, macOS

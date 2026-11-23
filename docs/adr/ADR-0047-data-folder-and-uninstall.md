@@ -7,6 +7,9 @@
 > Amendment 2026-11-20: Wikidata is on by default; `--wikidata-online=false`
 > (or `WIKIDATA=0` in `make run`) opts out. This replaces the offline default
 > in the Next steps. The owner's words: "wikidata should be default on".
+>
+> Amendment 2026-11-22: the UI is the default command; its data folder and port
+> come from `settings.json` (ADR-0049).
 
 ## Context
 

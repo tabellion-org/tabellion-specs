@@ -3,6 +3,9 @@
 - Status: Accepted
 - Date: 2026-10-15
 
+> Amendment 2026-11-22: the portable binary embeds ESCO, with its licence
+> (ADR-0049).
+
 ## Decision
 
 Professional skills are taken from ESCO. Technologies missing from ESCO (e.g. Rust, Kubernetes) are taken from Wikidata, as in ADR-0001.

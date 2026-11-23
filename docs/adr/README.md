@@ -57,7 +57,7 @@ record.
 | [0046](ADR-0046-unstemmed-prefix-index.md) | Unstemmed prefix index for ESCO search | backend | Accepted |
 | [0047](ADR-0047-data-folder-and-uninstall.md) | A data folder by default, and uninstall | backend | Accepted |
 | [0048](ADR-0048-public-documents-cors.md) | Cross-origin reads of the public documents | backend | Accepted |
-| [0049](ADR-0049-portable-single-binary.md) | One portable binary | backend | Accepted |
+| [0049](ADR-0049-portable-single-binary.md) | One portable binary | backend | Accepted (amended 2026-11-22) |
 | [0050](ADR-0050-persisted-access-requests.md) | Persisting access requests | backend | Accepted |
 
 ## Superseded
@@ -78,3 +78,8 @@ that changed it, usually the specification. The record is not rewritten.
 - ADR-0016: the UI stack is ADR-0041, not ADR-0021.
 - ADR-0026: main is not pull-request only.
 - ADR-0025: client libraries are MIT; the licence list is the record.
+- ADR-0003, ADR-0016, ADR-0020, ADR-0042, ADR-0047: the portable single
+  binary embeds the UI and ESCO, with its licence, and fixes the port
+  (ADR-0049).
+- ADR-0049: the UI is the default command; `settings.json` carries the data
+  folder and the port (amendment 2026-11-22).

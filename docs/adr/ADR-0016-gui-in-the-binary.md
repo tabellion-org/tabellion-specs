@@ -4,6 +4,9 @@
 - Date: 2026-10-18
 - Drafted by: agent (Claude Code, claude-opus-5-5); decision and reason by owner
 
+> Amendment 2026-11-22: the portable binary embeds the UI; the UI is the
+> default command (ADR-0049).
+
 ## Context
 
 The server exposes a limited set of core features. Adapters make them useful: mainly inputs (CV import) and outputs (CV export). Without a GUI to unite them, adapters are pretty useless to a person. Anne edits her views, reviews proposed facts and accepts changes; the GUI may later be augmented by an agent. APR-0002 asks for one install, nothing to configure, and a fast bootstrap.
