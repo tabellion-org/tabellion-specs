@@ -60,6 +60,8 @@ tags:
   - name: reference
   - name: demo
   - name: server
+  - name: meta
+  - name: access
 
 paths:
   /:
@@ -74,6 +76,32 @@ paths:
             application/ld+json:
               schema: {$ref: "#/components/schemas/Entry"}
         "401": {$ref: "#/components/responses/Problem"}
+
+  /openapi.json:
+    get:
+      tags: [meta]
+      summary: The OpenAPI contract of this server, as JSON
+      operationId: getOpenAPIContract
+      security: []
+      responses:
+        "200":
+          description: The contract of this binary
+          content:
+            application/json:
+              schema: {type: object}
+
+  /specification:
+    get:
+      tags: [meta]
+      summary: The specification this server follows, as Markdown
+      operationId: getSpecification
+      security: []
+      responses:
+        "200":
+          description: The specification
+          content:
+            text/markdown:
+              schema: {type: string}
 
   /server:
     get:
@@ -538,6 +566,39 @@ paths:
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
         "503": {$ref: "#/components/responses/ServiceUnavailable"}
+    patch:
+      tags: [identities]
+      summary: Change an identity's label or contact. Owner only
+      operationId: changeIdentity
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema: {$ref: "#/components/schemas/IdentityChange"}
+      responses:
+        "200":
+          headers:
+            Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}
+          description: The identity, as changed
+          content:
+            application/ld+json:
+              schema: {$ref: "#/components/schemas/Identity"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
+        "413": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
+    delete:
+      tags: [identities]
+      summary: Delete an identity that no grant names. Owner only
+      operationId: deleteIdentity
+      responses:
+        "204": {description: Deleted}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /persons/{personId}/preferences:
     parameters:
@@ -935,6 +996,17 @@ paths:
         "412": {$ref: "#/components/responses/Problem"}
         "413": {$ref: "#/components/responses/Problem"}
         "503": {$ref: "#/components/responses/ServiceUnavailable"}
+    delete:
+      tags: [grants]
+      summary: Delete a revoked grant and its access log; consents stay
+      operationId: deleteGrant
+      responses:
+        "204": {description: Deleted}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /grants/{grantId}/access-log:
     parameters:
@@ -952,6 +1024,106 @@ paths:
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
+
+  /access-requests:
+    post:
+      tags: [access]
+      summary: Ask the owner for access; no credential
+      operationId: requestAccess
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/ld+json:
+            schema: {$ref: "#/components/schemas/AccessRequestInput"}
+      responses:
+        "201":
+          description: The request and its secret, sent once
+          content:
+            application/ld+json:
+              schema: {$ref: "#/components/schemas/AccessRequestCreated"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "413": {$ref: "#/components/responses/Problem"}
+        "415": {$ref: "#/components/responses/Problem"}
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+
+  /access-requests/{requestId}/poll:
+    parameters:
+      - {$ref: "#/components/parameters/requestId"}
+    post:
+      tags: [access]
+      summary: Poll a request with its secret
+      operationId: pollAccessRequest
+      security: [{requestSecret: []}]
+      responses:
+        "200":
+          description: Pending, or accepted with the grant and the person
+          content:
+            application/ld+json:
+              schema: {$ref: "#/components/schemas/AccessRequestOutcome"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "410": {$ref: "#/components/responses/Problem"}
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+
+  /persons/{personId}/access-requests:
+    parameters:
+      - {$ref: "#/components/parameters/personId"}
+    get:
+      tags: [access]
+      summary: Requests waiting for the owner, or rejected and not yet dropped
+      operationId: listAccessRequests
+      responses:
+        "200":
+          description: The requests, newest first
+          content:
+            application/ld+json:
+              schema: {$ref: "#/components/schemas/AccessRequestList"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
+
+  /access-requests/{requestId}:
+    parameters:
+      - {$ref: "#/components/parameters/requestId"}
+    get:
+      tags: [access]
+      summary: One request. Owner only
+      operationId: getAccessRequest
+      responses:
+        "200":
+          description: The request
+          content:
+            application/ld+json:
+              schema: {$ref: "#/components/schemas/AccessRequest"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/ServiceUnavailable"}
+    patch:
+      tags: [access]
+      summary: Accept or reject a pending request. Owner only
+      operationId: decideAccessRequest
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema: {$ref: "#/components/schemas/AccessDecision"}
+      responses:
+        "200":
+          headers:
+            Tabellion-Saved: {$ref: "#/components/headers/TabellionSaved"}
+          description: The request, as changed
+          content:
+            application/ld+json:
+              schema: {$ref: "#/components/schemas/AccessRequest"}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "404": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+        "413": {$ref: "#/components/responses/Problem"}
         "503": {$ref: "#/components/responses/ServiceUnavailable"}
 
   /reference/skills:
@@ -1014,6 +1186,7 @@ components:
     factId: {name: factId, in: path, required: true, schema: {type: string, format: uuid}}
     viewId: {name: viewId, in: path, required: true, schema: {type: string, format: uuid}}
     grantId: {name: grantId, in: path, required: true, schema: {type: string, format: uuid}}
+    requestId: {name: requestId, in: path, required: true, schema: {type: string, format: uuid}}
     consentId: {name: consentId, in: path, required: true, schema: {type: string, format: uuid}}
     identityId: {name: identityId, in: path, required: true, schema: {type: string, format: uuid}}
     status:
@@ -1072,6 +1245,10 @@ components:
   securitySchemes:
     readerToken:
       description: The credential of a grantee, under a grant with auth method bearer. A grant with method socket needs no header; the server reads the calling user from the socket
+      type: http
+      scheme: bearer
+    requestSecret:
+      description: The secret of an access request, sent once when the request is created
       type: http
       scheme: bearer
 
@@ -1165,6 +1342,7 @@ components:
         - {type: SearchAction, name: Review proposed practices, method: GET, target: "/persons/{personId}/practices?status=proposed"}
         - {type: SearchAction, name: Review proposed occupations, method: GET, target: "/persons/{personId}/occupations?status=proposed"}
         - {type: ViewAction, name: My grants, method: GET, target: "/persons/{personId}/grants"}
+        - {type: ViewAction, name: My access requests, method: GET, target: "/persons/{personId}/access-requests"}
         - {type: ViewAction, name: My views, method: GET, target: "/persons/{personId}/views"}
         - {type: ViewAction, name: My identities, method: GET, target: "/persons/{personId}/identities"}
         - {type: ViewAction, name: My preferences, method: GET, target: "/persons/{personId}/preferences"}
@@ -1172,11 +1350,19 @@ components:
         - {type: SearchAction, name: Find an ESCO skill, method: GET, target: "/reference/skills{?q,language}"}
         - {type: SearchAction, name: Find an ESCO occupation, method: GET, target: "/reference/occupations{?q,language}"}
         - {type: SearchAction, name: Find a Wikidata concept, method: GET, target: "/reference/concepts{?q,language}"}
+        - {type: ViewAction, name: Read the API contract, method: GET, target: /openapi.json}
+        - {type: ViewAction, name: Read the specification, method: GET, target: /specification}
+        - {type: CreateAction, name: Add an occupation, method: POST, target: "/persons/{personId}/occupations", contentType: application/ld+json, input: OccupationHeldInput, when: author is set}
+        - {type: CreateAction, name: Add a practice, method: POST, target: "/persons/{personId}/practices", contentType: application/ld+json, input: PracticeInput, when: author is set}
       allOf:
         - $ref: "#/components/schemas/Resource"
         - type: object
           properties:
             person: {type: string, format: uri-reference}
+            author:
+              description: The grant the grantee proposes under; absent for the owner
+              type: string
+              format: uri-reference
 
     Server:
       x-actions:
@@ -1188,8 +1374,18 @@ components:
       allOf:
         - $ref: "#/components/schemas/Resource"
         - type: object
-          required: [demo, storage, version, hosted, externalServices]
+          required: [demo, storage, version, hosted, externalServices, licences]
           properties:
+            licences:
+              description: The data sets the binary can carry, with the notice their licence requires
+              type: array
+              items:
+                type: object
+                required: [name, source, notice]
+                properties:
+                  name: {type: string}
+                  source: {type: string, format: uri}
+                  notice: {type: string}
             demo:
               description: The store is a demo store; no password, RAM only, lost when the server stops
               type: boolean
@@ -1441,8 +1637,18 @@ components:
         label: {type: string}
         contact: {type: [string, "null"]}
 
+    IdentityChange:
+      description: A merge patch of an identity; an absent member stays as it is, a null contact removes it
+      type: object
+      additionalProperties: false
+      properties:
+        label: {type: string, minLength: 1}
+        contact: {type: [string, "null"]}
+
     Identity:
       x-actions:
+        - {type: UpdateAction, name: Edit this identity, method: PATCH, target: "/persons/{personId}/identities/{identityId}", contentType: application/merge-patch+json, input: IdentityChange}
+        - {type: DeleteAction, name: Delete this identity, method: DELETE, target: "/persons/{personId}/identities/{identityId}"}
         - {type: ViewAction, name: Back to my record, method: GET, target: "/persons/{personId}"}
       allOf:
         - $ref: "#/components/schemas/Resource"
@@ -1630,6 +1836,86 @@ components:
         expires: {type: [string, "null"], format: date-time}
         auth: {$ref: "#/components/schemas/GrantAuth"}
 
+    AccessRequestInput:
+      type: object
+      required: [grantee]
+      properties:
+        grantee: {type: string, minLength: 1, maxLength: 80}
+        purpose: {type: string, maxLength: 280}
+        read: {type: boolean}
+        propose:
+          description: What the agent asks to propose, `all` or a list of kinds
+          oneOf:
+            - {type: string, enum: [all]}
+            - type: array
+              items: {$ref: "#/components/schemas/ProposableResource"}
+              minItems: 1
+              uniqueItems: true
+        duration: {type: string, format: duration}
+
+    AccessRequest:
+      x-actions:
+        - {type: UpdateAction, name: Accept this request, method: PATCH, target: "@id", contentType: application/merge-patch+json, input: AccessDecision, body: {status: accepted}, when: status is pending}
+        - {type: UpdateAction, name: Reject this request, method: PATCH, target: "@id", contentType: application/merge-patch+json, input: AccessDecision, body: {status: rejected}, when: status is pending}
+      allOf:
+        - $ref: "#/components/schemas/Resource"
+        - $ref: "#/components/schemas/AccessRequestInput"
+        - type: object
+          required: [userCode, status, expires, from]
+          properties:
+            userCode: {type: string}
+            status: {type: string, enum: [pending, accepted, rejected]}
+            expires: {type: string, format: date-time}
+            from: {type: string, description: "loopback or the remote address"}
+
+    AccessRequestCreated:
+      allOf:
+        - $ref: "#/components/schemas/Resource"
+        - type: object
+          required: [userCode, secret, expires, interval]
+          properties:
+            userCode: {type: string}
+            secret: {type: string, description: Sent once; the server keeps only its hash}
+            expires: {type: string, format: date-time}
+            interval: {type: integer, minimum: 1, description: Seconds between polls}
+
+    AccessRequestOutcome:
+      allOf:
+        - $ref: "#/components/schemas/Resource"
+        - type: object
+          required: [status]
+          properties:
+            status: {type: string, enum: [pending, accepted]}
+            grant: {type: [string, "null"], format: uri-reference}
+            person: {type: [string, "null"], format: uri-reference}
+
+    AccessRequestList:
+      allOf:
+        - $ref: "#/components/schemas/Resource"
+        - type: object
+          properties:
+            items: {type: array, items: {$ref: "#/components/schemas/AccessRequest"}}
+
+    AccessDecision:
+      description: The owner's answer; rights may be narrowed, never widened
+      type: object
+      required: [status]
+      additionalProperties: false
+      properties:
+        status: {type: string, enum: [accepted, rejected]}
+        views:
+          type: array
+          items: {$ref: "#/components/schemas/Reference"}
+          minItems: 1
+          uniqueItems: true
+        identity: {oneOf: [{$ref: "#/components/schemas/Reference"}, {type: "null"}]}
+        propose:
+          type: array
+          items: {$ref: "#/components/schemas/ProposableResource"}
+          minItems: 1
+          uniqueItems: true
+        expires: {type: [string, "null"], format: date-time}
+
     GrantChange:
       description: Merge patch on a grant
       type: object
@@ -1642,6 +1928,7 @@ components:
       x-actions:
         - {type: ViewAction, name: When it was read, method: GET, target: "@id/access-log"}
         - {type: UpdateAction, name: Revoke, method: PATCH, target: "@id", contentType: application/merge-patch+json, input: GrantChange, body: {status: revoked}, when: status is active}
+        - {type: DeleteAction, name: Delete this grant, method: DELETE, target: "@id", when: status is revoked}
       allOf:
         - $ref: "#/components/schemas/Resource"
         - $ref: "#/components/schemas/GrantInput"
@@ -1784,3 +2071,7 @@ components:
         field:
           type: string
           description: The member of the request at fault, for example "from". Present when a refusal concerns one member.
+        potentialAction:
+          description: What the caller may do next, such as asking for access
+          type: array
+          items: {$ref: "#/components/schemas/Action"}
